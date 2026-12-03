@@ -683,7 +683,7 @@ function openCardForm(id=''){
   heading.classList.remove('row','between');
   heading.classList.add('mobile-upload-heading');
   heading.prepend(close);
-  close.textContent='戻る';
+  close.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>戻る</span>';
   close.setAttribute('aria-label','フレカ一覧に戻る');
   window.scrollTo({top:0,behavior:'instant'});
  }
