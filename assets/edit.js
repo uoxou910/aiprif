@@ -211,6 +211,27 @@ $('#login-form').onsubmit=async e=>{e.preventDefault();const pwd=$('#password').
  }
  finally{busy=false;if(submit.isConnected){submit.disabled=false;submit.textContent=originalLabel;}}
 };
+ if(!demo){
+  const form=$('#login-form'),input=$('#password');
+  let timer,lastAttempt='',observed=input.value;
+  const schedule=()=>{
+   clearTimeout(timer);
+   if(busy||!input.value||input.value===lastAttempt||!input.checkValidity())return;
+   timer=setTimeout(()=>{
+    if(!input.isConnected||busy||!input.value||input.value===lastAttempt||!input.checkValidity())return;
+    lastAttempt=input.value;form.requestSubmit();
+   },800);
+  };
+  form.addEventListener('submit',()=>{clearTimeout(timer);lastAttempt=input.value;});
+  input.addEventListener('input',e=>{observed=input.value;if(!e.isComposing)schedule();});
+  input.addEventListener('change',()=>{observed=input.value;schedule();});
+  input.addEventListener('compositionend',schedule);
+  const watcher=setInterval(()=>{
+   if(!input.isConnected){clearInterval(watcher);clearTimeout(timer);return;}
+   if(input.value!==observed){observed=input.value;schedule();}
+  },250);
+  if(input.value)schedule();
+ }
 }
 function dashboard(){
  S.theme('',db.colors);
