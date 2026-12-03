@@ -679,7 +679,11 @@ function openCardForm(id=''){
   shade.querySelector('section').setAttribute('aria-modal','false');
   shade.querySelector('section').setAttribute('role','main');
   const close=$('#dialog-close');
-  close.textContent='‹';
+  const heading=close.closest('.dialog-heading');
+  heading.classList.remove('row','between');
+  heading.classList.add('mobile-upload-heading');
+  heading.prepend(close);
+  close.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
   close.setAttribute('aria-label','フレカ一覧に戻る');
   window.scrollTo({top:0,behavior:'instant'});
  }
