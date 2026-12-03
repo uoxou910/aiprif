@@ -1411,3 +1411,19 @@ body[data-page="view"] .site-a-public-filter-check input[type="checkbox"]:focus-
 @supports (content-visibility:auto) {
  .card-picture > img, .admin-image > img {content-visibility:auto;}
 }
+
+@media(max-width:699px){
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading.mobile-upload-heading {
+  display:grid!important;grid-template-columns:36px minmax(0,1fr);
+  align-items:center;justify-content:stretch!important;
+  width:100%;gap:8px;text-align:left;margin:0 0 6px;
+ }
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > .dialog-x {
+  grid-column:1;grid-row:1;justify-self:start;position:static;
+  width:36px;height:36px;padding:0;display:grid;place-items:center;
+ }
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > h2 {
+  grid-column:2;grid-row:1;justify-self:start;text-align:left;margin:0;
+ }
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > .site-a-card-heading-right:empty {display:none;}
+}
