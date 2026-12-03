@@ -1399,3 +1399,9 @@ body[data-page="view"] .site-a-public-filter-check input[type="checkbox"]:focus-
   }
  }
 }
+
+/* Defer offscreen card contents without changing list order or image quality.
+   Keep card outer boxes in normal grid layout; only contain the image contents. */
+@supports (content-visibility:auto) {
+ .card-picture > img, .admin-image > img {content-visibility:auto;}
+}
