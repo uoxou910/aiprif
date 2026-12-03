@@ -1385,3 +1385,17 @@ body[data-page="view"] .site-a-public-filter-check input[type="checkbox"]:focus-
  body[data-page="view"] .site-a-public-filter-check input[type="checkbox"],
  body[data-page="view"] .site-a-public-filter-check input[type="checkbox"]::before {transition:none;}
 }
+
+/* Home-screen web apps: keep editable text above iOS focus-zoom threshold.
+   Do not disable manual pinch zoom or alter the normal browser layout. */
+@media (display-mode:standalone), (display-mode:fullscreen) {
+ @supports (-webkit-touch-callout:none) {
+  html { -webkit-text-size-adjust:100%; }
+  body[data-page] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]):not([type="image"]),
+  body[data-page] textarea,
+  body[data-page] select {
+   font-size:22px!important;
+   -webkit-text-size-adjust:100%;
+  }
+ }
+}
