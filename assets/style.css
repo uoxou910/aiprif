@@ -1466,12 +1466,12 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
  body #site-a-duplicate-zoom > img {width:108vw;max-width:none;height:auto;max-height:85dvh;object-fit:contain;justify-self:center;align-self:center;}
 }
 
-/* Site A installed web app: 1.6x taller mobile character navigation. */
+/* Site A installed web app: 2.2x taller mobile character navigation. */
 @media (max-width:699px) {
- body[data-page="view"] .bottom-nav {--installed-nav-height:73.6px;}
+ body[data-page="view"] .bottom-nav {--installed-nav-height:101.2px;}
 }
 @media (max-width:699px) and (display-mode:standalone), (max-width:699px) and (display-mode:fullscreen) {
- body[data-page="view"] .bottom-nav {height:calc(73.6px + env(safe-area-inset-bottom,0px));}
- body[data-page="view"] .bottom-nav-inner {height:73.6px;}
- body[data-page="view"] {padding-bottom:calc(97.6px + env(safe-area-inset-bottom,0px));}
+ body[data-page="view"] .bottom-nav {height:calc(101.2px + env(safe-area-inset-bottom,0px));}
+ body[data-page="view"] .bottom-nav-inner {height:101.2px;}
+ body[data-page="view"] {padding-bottom:calc(125.2px + env(safe-area-inset-bottom,0px));}
 }
