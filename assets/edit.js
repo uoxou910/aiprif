@@ -322,6 +322,12 @@ function setAdminContent(html,preserveFilter){
   button.style.cssText=S.characterStyle(button.dataset.filter||'すべて',db.colors);
  });
 }
+function bindAdminCardActions(root){
+ $('[data-edit]',root).forEach(b=>b.onclick=()=>{const [type,id]=b.dataset.edit.split(':');if(type==='cards')openCardForm(id);});
+ $('[data-remove]',root).forEach(b=>b.onclick=()=>{const [type,id]=b.dataset.remove.split(':');if(type==='cards')remove(type,id);});
+ $('[data-visibility]',root).forEach(b=>b.onclick=()=>toggleCardVisibility(b.dataset.visibility));
+ $('[data-view-image]',root).forEach(b=>b.onclick=()=>{const x=db.cards.find(x=>x.id===b.dataset.viewImage);if(x?.image_url)showImage(x.image_url);});
+}
 function draw(preserveFilter=false){
  if(!token)return;
  S.theme(filter,db.colors);
@@ -332,7 +338,23 @@ function draw(preserveFilter=false){
  const mikukoCheckbox=$('#site-a-mikuko-only');if(mikukoCheckbox)mikukoCheckbox.onchange=e=>{mikukoOnly=e.target.checked;draw(true);};
  const input=$('#search');if(input){
    let composing=false;
-   const commit=()=>{const val=input.value;if(q===val)return;q=val;const caret=input.selectionStart??val.length;draw();const fresh=$('#search');if(fresh){fresh.focus({preventScroll:true});try{fresh.setSelectionRange(caret,caret)}catch(_){}}};
+   const commit=()=>{
+    if(!input.isConnected)return;
+    const val=input.value;if(q===val)return;q=val;
+    if(mode==='cards'){
+     const host=$('#admin-content'),grid=host.querySelector('.admin-card-grid');
+     const template=document.createElement('template');template.innerHTML=renderCards();
+     const next=template.content.querySelector('.admin-card-grid');
+     const note=template.content.querySelector('.section-head .note');
+     if(grid&&next){
+      grid.replaceChildren(...next.childNodes);
+      const count=host.querySelector('.section-head .note');if(count&&note)count.textContent=note.textContent;
+      bindAdminCardActions(grid);return;
+     }
+    }
+    const caret=input.selectionStart??val.length;draw();const fresh=$('#search');
+    if(fresh){fresh.focus({preventScroll:true});try{fresh.setSelectionRange(caret,caret)}catch(_){}}
+   };
    input.addEventListener('compositionstart',()=>{composing=true;});
    input.addEventListener('compositionend',()=>{composing=false;requestAnimationFrame(commit);});
    input.addEventListener('input',e=>{if(composing||e.isComposing)return;commit();});
