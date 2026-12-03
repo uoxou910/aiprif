@@ -1449,3 +1449,9 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
  body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > .dialog-x {display:flex;align-items:center;justify-content:center;gap:3px;width:78px;height:36px;}
  body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > .dialog-x svg {flex:none;}
 }
+
+@media(max-width:699px){
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading.mobile-upload-heading {grid-template-columns:1fr;}
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > .dialog-x {grid-column:1;grid-row:1;justify-self:start;display:block;width:auto;height:36px;padding:0;background:transparent;box-shadow:none;border:0;font-size:16px;font-weight:400;text-align:left;white-space:nowrap;}
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .mobile-upload-heading > h2 {display:none;}
+}
