@@ -1313,8 +1313,14 @@ body[data-page="edit"] #site-a-duplicate-zoom {z-index:110;}
   padding:12px 16px 0;
  }
  body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading {
-  flex:0 0 auto;margin-bottom:6px;flex-direction:row-reverse;justify-content:flex-end;gap:12px;
+  flex:0 0 auto;margin-bottom:6px;flex-direction:row-reverse;justify-content:flex-start;gap:12px;
  }
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading {
+  direction:ltr;flex-direction:row;justify-content:flex-start;
+ }
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading > h2 {order:1;margin:0;}
+ body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading > :not(h2) {order:0;flex:0 0 auto;margin:0;}
+
  body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-x {width:36px;height:36px;font-size:30px;}
  body[data-page="edit"] #dialog-shade.mobile-upload-page .card-upload-zone {
   display:flex;flex-direction:row;flex:0 0 auto;min-height:36px;height:36px;gap:6px;
