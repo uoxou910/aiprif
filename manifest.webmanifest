@@ -1,0 +1,11 @@
+{
+  "id": "./",
+  "name": "フレカ置き場",
+  "short_name": "フレカ置き場",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "ja"
+}
