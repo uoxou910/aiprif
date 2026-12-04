@@ -1,1 +1,39 @@
-<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=standalone-nav-gap-20261204"></head><body data-page="view"><div id="app"></div><script src="assets/config.js"></script><script src="assets/initial-colors.js"></script><script src="assets/core.js?v=site-a-newest-first-20261125"></script><script src="assets/view.js?v=performance-20261203"></script></body></html>
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=standalone-nav-gap-20261204"><meta name="freca-release" content="20261204-auto-refresh"></head><body data-page="view"><div id="app"></div><script src="assets/config.js"></script><script src="assets/initial-colors.js"></script><script src="assets/core.js?v=site-a-newest-first-20261125"></script><script src="assets/view.js?v=auto-refresh-20261204"></script><script>(function(){
+ 'use strict';
+ const page=new URL('index.html',location.href);
+ const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+ const signature=doc=>Array.from(doc.querySelectorAll('link[rel="stylesheet"][href],script[src],meta[name="freca-release"]')).map(el=>el.getAttribute('href')||el.getAttribute('src')||el.getAttribute('content')||'').join('\n');
+ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16);};
+ const current=hash(signature(document));
+ let checking=false,lastCheck=0;
+ function reload(target){
+  const url=new URL(location.href);
+  url.searchParams.set('_freca_refresh',Date.now().toString(36));
+  if(target)url.searchParams.set('_freca_release',target);else url.searchParams.delete('_freca_release');
+  location.replace(url.href);
+ }
+ async function check(){
+  if(!installed()||document.visibilityState==='hidden'||checking||Date.now()-lastCheck<5000)return;
+  checking=true;lastCheck=Date.now();
+  try{
+   const url=new URL(page);url.searchParams.set('_freca_check',Date.now().toString(36));
+   const response=await fetch(url,{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)return;
+   const next=new DOMParser().parseFromString(await response.text(),'text/html');
+   if(next.body?.dataset.page!=='view'||!next.querySelector('script[src*="assets/view.js"]'))return;
+   const target=hash(signature(next));
+   if(target!==current&&new URL(location.href).searchParams.get('_freca_release')!==target&&document.visibilityState!=='hidden')reload(target);
+  }catch(error){/* Offline or temporary error: retain current view. */}
+  finally{checking=false;}
+ }
+ document.addEventListener('click',event=>{
+  const link=event.target.closest?.('[data-freca-refresh]');
+  if(!link)return;
+  event.preventDefault();reload();
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
+ window.addEventListener('pageshow',check);
+ window.addEventListener('focus',check);
+ window.addEventListener('online',check);
+ check();
+})();</script></body></html>
