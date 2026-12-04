@@ -2,7 +2,7 @@
   "id": "./",
   "name": "フレカ置き場",
   "short_name": "フレカ置き場",
-  "start_url": "./",
+  "start_url": "./index.html?launch=20261204.01",
   "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
