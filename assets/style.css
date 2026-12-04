@@ -1408,9 +1408,7 @@ body[data-page="view"] .site-a-public-filter-check input[type="checkbox"]:focus-
 
 /* Defer offscreen card contents without changing list order or image quality.
    Keep card outer boxes in normal grid layout; only contain the image contents. */
-@supports (content-visibility:auto) {
- .card-picture > img, .admin-image > img {content-visibility:auto;}
-}
+/* Keep image decoding and painting native on iOS. */
 
 @media(max-width:699px){
  body[data-page="edit"] #dialog-shade.mobile-upload-page .dialog-heading.mobile-upload-heading {
@@ -1466,14 +1464,10 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
  body #site-a-duplicate-zoom > img {width:108vw;max-width:none;height:auto;max-height:85dvh;object-fit:contain;justify-self:center;align-self:center;}
 }
 
-/* Installed iOS web app: align bar top with the gap above the next card row. */
+/* Phone bottom navigation: use the same reliable sizing in Safari and installed mode. */
 @media (max-width:699px) {
- html.is-installed-webapp body[data-page="view"] .bottom-nav {height:calc(65px + env(safe-area-inset-bottom,0px));}
- html.is-installed-webapp body[data-page="view"] .bottom-nav-inner {height:65px;}
- html.is-installed-webapp body[data-page="view"] {padding-bottom:calc(89px + env(safe-area-inset-bottom,0px));}
-}
-@media (max-width:699px) and (display-mode:standalone), (max-width:699px) and (display-mode:fullscreen) {
- body[data-page="view"] .bottom-nav {height:calc(65px + env(safe-area-inset-bottom,0px));}
- body[data-page="view"] .bottom-nav-inner {height:65px;}
- body[data-page="view"] {padding-bottom:calc(89px + env(safe-area-inset-bottom,0px));}
+ body[data-page="view"] .bottom-nav {height:calc(65px + env(safe-area-inset-bottom,0px))!important;}
+ body[data-page="view"] .bottom-nav-inner {height:65px!important;}
+ body[data-page="view"] {padding-bottom:calc(89px + env(safe-area-inset-bottom,0px))!important;}
+ body[data-page="view"] .card-picture > img {content-visibility:visible!important;}
 }
