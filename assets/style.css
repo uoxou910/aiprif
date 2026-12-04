@@ -1471,3 +1471,13 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
  body[data-page="view"] {padding-bottom:calc(89px + env(safe-area-inset-bottom,0px))!important;}
  body[data-page="view"] .card-picture > img {content-visibility:visible!important;}
 }
+
+/* Equal widths for the fixed All slot and the four existing character slots.
+   Keep the existing 10px outer gap, three 2px inner gaps and all page groups. */
+@media (max-width:699px) {
+ body[data-page="view"] .bottom-nav-inner > .bottom-all {
+  flex:0 0 calc((100% - 16px) / 5);
+  width:calc((100% - 16px) / 5);
+  min-width:0;
+ }
+}
