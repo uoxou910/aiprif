@@ -1491,7 +1491,7 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
 @media (max-width:699px) {
  body[data-page="view"] .bottom-nav {
   left:12px;right:12px;bottom:calc(6px + env(safe-area-inset-bottom,0px));
-  height:65px!important;padding:0;border-radius:28px;
+  height:65px!important;padding:0;border-radius:999px;
   border:1px solid rgba(255,255,255,.85);
   background:rgba(255,255,255,.67);
   -webkit-backdrop-filter:blur(24px) saturate(1.45);
@@ -1503,27 +1503,25 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
  body[data-page="view"] .bottom-char {
   height:100%;min-height:0;padding:4px 1px;
   display:flex;align-items:center;justify-content:center;
-  border-radius:21px!important;
+  border-radius:999px!important;
   font-size:13px;line-height:1.2;font-weight:600;white-space:nowrap;
-  color:#414047;
+  color:var(--item-color,#736e7a);
  }
  body[data-page="view"] .bottom-all.active,
  body[data-page="view"] .bottom-char.active {
   background:rgba(103,94,113,.10)!important;
   box-shadow:inset 0 1px 1px rgba(255,255,255,.6)!important;
-  font-weight:700;color:#414047;
+  font-weight:700;color:var(--item-color,#736e7a);
  }
  body[data-page="view"] .bottom-all::after,
  body[data-page="view"] .bottom-char::after {content:none;}
- body[data-page="view"] .bottom-nav .nav-label {
-  display:inline-block;position:relative;color:#414047;
-  padding-bottom:5px;
- }
- body[data-page="view"] .bottom-nav .nav-label::after {
-  content:"";position:absolute;left:0;right:0;bottom:0;
-  height:3px;border-radius:2px;
-  background:var(--item-background,var(--item-color,#736e7a));
-  pointer-events:none;
+ body[data-page="view"] .bottom-nav .nav-label {color:var(--item-color,#736e7a);filter:brightness(.70);}
+ @supports ((-webkit-background-clip:text) or (background-clip:text)) {
+  body[data-page="view"] .bottom-nav .nav-label {
+   background:var(--item-background,var(--item-color,#736e7a));
+   -webkit-background-clip:text;background-clip:text;
+   -webkit-text-fill-color:transparent;color:transparent;
+  }
  }
  body[data-page="view"] {padding-bottom:calc(95px + env(safe-area-inset-bottom,0px))!important;}
 }
