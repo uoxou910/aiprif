@@ -113,7 +113,7 @@ function iconUser(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle 
 function buildCharacterNav(onSelect,{mobile=true,colors=DEFAULT_COLORS}={}){
  let current='', group=0;
  const pc=`<nav class="desktop-tabs" aria-label="キャラクター切替"><button data-char="" class="char-tab active">すべて</button>${chars.map(c=>`<button data-char="${esc(c)}" class="char-tab">${esc(c)}</button>`).join('')}</nav>`;
- const bottom=mobile?`<nav class="bottom-nav" aria-label="キャラクター切替"><div class="bottom-nav-inner"><button class="bottom-all active" data-char="">すべて</button><div class="nav-scroller" id="nav-scroller"><div class="nav-track">${groups.map((a,i)=>`<div class="nav-slide" data-group="${i}">${a.map(c=>`<button class="bottom-char" data-char="${esc(c)}">${esc(c)}</button>`).join('')}</div>`).join('')}</div></div></div></nav>`:'';
+ const bottom=mobile?`<nav class="bottom-nav" aria-label="キャラクター切替"><div class="bottom-nav-inner"><button class="bottom-all active" data-char=""><span class="nav-label">すべて</span></button><div class="nav-scroller" id="nav-scroller"><div class="nav-track">${groups.map((a,i)=>`<div class="nav-slide" data-group="${i}">${a.map(c=>`<button class="bottom-char" data-char="${esc(c)}"><span class="nav-label">${esc(c)}</span></button>`).join('')}</div>`).join('')}</div></div></div></nav>`:'';
  return {html:pc+bottom,init(root=document){
   const update=()=>{
    $$('[data-char]',root).forEach(b=>{b.classList.toggle('active',b.dataset.char===current);b.style.cssText=characterStyle(b.dataset.char||'すべて',colors);});
