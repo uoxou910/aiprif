@@ -1,0 +1,32 @@
+'use strict';
+const SHELL='aiprif-public-shell-v1', IMAGES='aiprif-public-images-v1';
+const root=new URL(self.registration.scope), entry=new URL('index.html',root);
+const key=new URL('__offline_image__',root);
+const isEntry=u=>u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===entry.pathname);
+const isAsset=u=>u.origin===root.origin&&/^assets\/(?:style\.css|config\.js|initial-colors\.js|core\.js|view\.js)$/.test(u.pathname.slice(root.pathname.length))&&u.pathname.startsWith(root.pathname);
+async function prepare(response){
+ if(!response.ok)throw Error('HTML unavailable');
+ const html=await response.clone().text();
+ if(!html.includes('data-page="view"'))throw Error('Not public HTML');
+ const urls=[...html.matchAll(/(?:src|href)="(assets\/[^"]+)"/g)].map(m=>new URL(m[1],root)).filter(isAsset);
+ if(!urls.some(u=>u.pathname.endsWith('/view.js')))throw Error('Missing assets');
+ const cache=await caches.open(SHELL);
+ await Promise.all(urls.map(async u=>{const r=await fetch(u,{cache:'reload'});if(!r.ok)throw Error('Asset unavailable');await cache.put(u,r);}));
+ await cache.put(entry,response.clone());
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{await prepare(await fetch(entry,{cache:'reload'}));await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{
+ const req=e.request,u=new URL(req.url);
+ if(req.method!=='GET')return;
+ if(u.pathname===key.pathname&&u.origin===root.origin&&req.destination==='image'){
+  e.respondWith((async()=>{const cached=await (await caches.open(IMAGES)).match(u.href);if(cached)return cached;return Response.error();})());return;
+ }
+ if(isEntry(u)&&req.mode==='navigate'){
+  e.respondWith((async()=>{try{const r=await fetch(req);if(!r.ok)throw Error('navigation failed');await prepare(r).catch(()=>{});return r;}catch(err){return (await (await caches.open(SHELL)).match(entry))||Response.error();}})());return;
+ }
+ if(isAsset(u)){
+  e.respondWith((async()=>{try{const r=await fetch(req);if(r.ok)return r;throw Error('asset failed');}catch(err){return (await (await caches.open(SHELL)).match(req))||Response.error();}})());
+ }
+});
+self.addEventListener('message',e=>{if(e.data?.type==='prepare-public-shell')e.waitUntil((async()=>{try{await prepare(await fetch(entry,{cache:'reload'}));e.ports[0]?.postMessage({ok:true});}catch(err){e.ports[0]?.postMessage({ok:false});}})());});
