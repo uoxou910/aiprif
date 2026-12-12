@@ -11,7 +11,7 @@ async function prepare(response){
  const urls=[...html.matchAll(/(?:src|href)="(assets\/[^"]+)"/g)].map(m=>new URL(m[1],root)).filter(isAsset);
  if(!urls.some(u=>u.pathname.endsWith('/view.js')))throw Error('Missing assets');
  const cache=await caches.open(SHELL);
- await Promise.all(urls.map(async u=>{const r=await fetch(u,{cache:'reload'});if(!r.ok)throw Error('Asset unavailable');await cache.put(u,r);}));
+ await Promise.all(urls.map(async u=>{if(await cache.match(u))return;const r=await fetch(u,{cache:'reload'});if(!r.ok)throw Error('Asset unavailable');await cache.put(u,r);}));
  await cache.put(entry,response.clone());
 }
 self.addEventListener('install',e=>e.waitUntil((async()=>{await prepare(await fetch(entry,{cache:'reload'}));await self.skipWaiting();})()));
@@ -23,10 +23,10 @@ self.addEventListener('fetch',e=>{
   e.respondWith((async()=>{const cached=await (await caches.open(IMAGES)).match(u.href);if(cached)return cached;return Response.error();})());return;
  }
  if(isEntry(u)&&req.mode==='navigate'){
-  e.respondWith((async()=>{try{const r=await fetch(req);if(!r.ok)throw Error('navigation failed');await prepare(r).catch(()=>{});return r;}catch(err){return (await (await caches.open(SHELL)).match(entry))||Response.error();}})());return;
+  e.respondWith((async()=>{try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7000);let r;try{r=await fetch(req,{signal:controller.signal});}finally{clearTimeout(timer);}if(!r.ok)throw Error('navigation failed');await prepare(r).catch(()=>{});return r;}catch(err){return (await (await caches.open(SHELL)).match(entry))||Response.error();}})());return;
  }
  if(isAsset(u)){
-  e.respondWith((async()=>{try{const r=await fetch(req);if(r.ok)return r;throw Error('asset failed');}catch(err){return (await (await caches.open(SHELL)).match(req))||Response.error();}})());
+  e.respondWith((async()=>{try{const cached=await (await caches.open(SHELL)).match(req);if(cached)return cached;const r=await fetch(req);if(r.ok)return r;throw Error('asset failed');}catch(err){return (await (await caches.open(SHELL)).match(req))||Response.error();}})());
  }
 });
 self.addEventListener('message',e=>{if(e.data?.type==='prepare-public-shell')e.waitUntil((async()=>{try{await prepare(await fetch(entry,{cache:'reload'}));e.ports[0]?.postMessage({ok:true});}catch(err){e.ports[0]?.postMessage({ok:false});}})());});
