@@ -175,9 +175,10 @@ $('#offline-save').onclick=async e=>{
  e.preventDefault();if(!offline){toast('オフライン保存を利用できません');return;}
  if(offline.stats().busy)return;
  if(!navigator.onLine){toast('通信できる場所で保存してください');return;}
- if(!freshData)await refreshOnline();
- if(!freshData){toast('公開データの取得に失敗しました');return;}
+ if(onlineLoad){toast('一覧を更新中です');return;}
+ if(!await refreshOnline()||!freshData){toast('公開データの取得に失敗しました');return;}
  await offline.sync(freshData,updateOfflineStatus,true);updateOfflineStatus();
+ // Newly saved images are selected on subsequent rendering or opening the viewer.
 };
 $('#offline-clear').onclick=async e=>{
  e.preventDefault();if(offline?.stats().busy)return;
