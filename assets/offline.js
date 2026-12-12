@@ -13,7 +13,9 @@ const imageKey=card=>{
  url.searchParams.set('rev',String(card.updated_at||card.created_at||''));
  return url.href;
 };
-function imageURL(card){const k=imageKey(card);return k&&saved.has(k)&&navigator.serviceWorker?.controller?k:card.image_url;}
+function isSaved(card){return !!snapshot&&(/^data:image\//i.test(card.image_url||'')||saved.has(imageKey(card)));}
+function imageURL(card){const k=imageKey(card);return k&&snapshot&&navigator.serviceWorker?.controller?k:card.image_url;}
+async function reloadSaved(){if(!snapshot)return; saved=new Set((await (await caches.open(IMAGES)).keys()).map(r=>r.url));}
 async function read(){
  if(!supported())return null;
  try{
@@ -82,6 +84,7 @@ async function sync(data,notify=()=>{},manual=false){
   for(const r of await cache.keys())if(!wanted.has(r.url)){await cache.delete(r);saved.delete(r.url);}
   saved=new Set((await cache.keys()).map(r=>r.url));
   await write(next);
+  if(!manual){info='';return true;}
   const missing=[...wanted].filter(([k])=>!saved.has(k));
   let failed=0,index=0;
   info='保存中';notify(stats(next.cards));
@@ -112,5 +115,6 @@ async function clear(){
  await Promise.all([caches.delete(IMAGES),caches.delete(META)]);
  snapshot=null;saved.clear();info='削除しました';return true;
 }
-window.FrecaOffline={read,register,stats,sync,clear,imageURL};
+async function forget(src){try{await (await caches.open(IMAGES)).delete(src);saved.delete(src);}catch(_){}}
+window.FrecaOffline={read,register,stats,sync,clear,imageURL,isSaved,reloadSaved,forget};
 })();
