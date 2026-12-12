@@ -14,7 +14,7 @@ const imageKey=card=>{
  return url.href;
 };
 function isSaved(card){return !!snapshot&&(/^data:image\//i.test(card.image_url||'')||saved.has(imageKey(card)));}
-function imageURL(card){const k=imageKey(card);return k&&snapshot&&navigator.serviceWorker?.controller?k:card.image_url;}
+function imageURL(card){const k=imageKey(card);return k&&snapshot&&saved.has(k)&&navigator.serviceWorker?.controller?k:card.image_url;}
 async function reloadSaved(){if(!snapshot)return; saved=new Set((await (await caches.open(IMAGES)).keys()).map(r=>r.url));}
 async function read(){
  if(!supported())return null;
