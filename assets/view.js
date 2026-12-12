@@ -62,8 +62,9 @@ const grid=$('#grid'),loadTrigger=$('#infinite-loader');
 let filteredCards=[],renderedCount=0;
 const batchSize=()=>wideGrid.matches?24:12;
 function cardMarkup(x,i,offset){
+ const saved=offline?.isSaved(x);
  x={...x,image_url:offline?.imageURL(x)||x.image_url};
- return `<article class="freca-card" data-id="${esc(x.id)}" style="--stagger:${Math.min(i,9)*32}ms"><div class="card-picture" data-id="${esc(x.id)}">${(offset+i)<2&&x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.code)}" loading="eager" fetchpriority="high" decoding="async">`:cardImage(x.image_url,x.code)}</div><div class="card-detail"><div class="card-chara">${esc(x.chara)}</div><div class="card-code">${esc(x.code)}</div></div></article>`;
+ return `<article class="freca-card" data-id="${esc(x.id)}" style="--stagger:${Math.min(i,9)*32}ms"><div class="card-picture" data-id="${esc(x.id)}">${(offset+i)<2&&x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.code)}" loading="eager" fetchpriority="high" decoding="async">`:cardImage(x.image_url,x.code)}<span class="offline-saved-check"${saved?'':' hidden'} title="オフライン保存済み" aria-label="オフライン保存済み"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg></span></div><div class="card-detail"><div class="card-chara">${esc(x.chara)}</div><div class="card-code">${esc(x.code)}</div></div></article>`;
 }
 function maybeLoadNext(){
  if(renderedCount>=filteredCards.length)return;
@@ -121,8 +122,24 @@ $('#query').addEventListener('compositionend',e=>{
 });
 $('#public-mikuko-only').addEventListener('change',e=>{mikukoOnly=e.target.checked;render();});
 $('#close').onclick=()=>$('#overlay').classList.add('hidden');$('#overlay').onclick=e=>{if(e.target.id==='overlay')$('#overlay').classList.add('hidden');};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#overlay').classList.add('hidden')});
+function updateSavedChecks(){
+ const byId=new Map(cards.map(c=>[String(c.id),c]));
+ grid.querySelectorAll('.card-picture').forEach(p=>{
+  const card=byId.get(p.dataset.id),badge=p.querySelector('.offline-saved-check');
+  if(badge)badge.hidden=!card||!offline?.isSaved(card);
+ });
+}
+let savedTimer;
+function scheduleSavedCheck(){
+ clearTimeout(savedTimer);
+ savedTimer=setTimeout(async()=>{try{await offline?.reloadSaved();updateOfflineStatus();}catch(_){}},100);
+}
+grid.addEventListener('load',e=>{if(e.target.tagName==='IMG')scheduleSavedCheck();},true);
+grid.addEventListener('error',async e=>{if(e.target.tagName==='IMG'&&e.target.src.includes('/__offline_image__?')){await offline?.forget(e.target.src);updateOfflineStatus();}},true);
+$('#full-image').addEventListener('load',scheduleSavedCheck);
 function updateOfflineStatus(s=offline?.stats()){
  if(!s)return;
+ updateSavedChecks();
  $('#offline-save').textContent=s.busy?'保存中…':s.enabled?'オフライン保存を更新':'オフライン保存';
  $('#offline-clear').hidden=!s.enabled;
  $('#offline-clear').style.display=s.enabled?'':'none';
@@ -147,8 +164,10 @@ async function refreshOnline(){
  try{
   let timer;const d=await Promise.race([api('public'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('通信タイムアウト')),8000);})]).finally(()=>clearTimeout(timer));
   if(!Array.isArray(d.cards))throw Error('公開データを確認できません');
-  applyData(d);freshData={cards,colors,lastCardsUpdated};
-  if(offline?.stats().enabled)void offline.sync(freshData,updateOfflineStatus).then(()=>{updateOfflineStatus();});
+  const next=S.newestCards(d.cards.filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
+  freshData={cards:next,colors:{...S.DEFAULT_COLORS,...(d.colors||colors)},lastCardsUpdated:d.lastCardsUpdated||''};
+  if(offline?.stats().enabled)await offline.sync(freshData,updateOfflineStatus);
+  applyData(d);updateOfflineStatus();
   return true;
  }catch(e){console.warn(e);return false;}finally{onlineLoad=false;}
 }
