@@ -1533,3 +1533,9 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
 @media (max-width:699px) and (orientation:portrait) {
  body[data-page="view"] #overlay > #full-image {width:122vw;}
 }
+
+/* Site A public gallery: discreet offline-saved indicator. */
+body[data-page="view"] .card-picture {position:relative;}
+body[data-page="view"] .offline-saved-check {position:absolute;top:6px;right:6px;z-index:2;width:21px;height:21px;border-radius:5px;background:#fff;color:#85848a;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.13);pointer-events:none;}
+body[data-page="view"] .offline-saved-check[hidden] {display:none!important;}
+body[data-page="view"] .offline-saved-check svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
