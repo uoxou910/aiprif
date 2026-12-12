@@ -1531,5 +1531,5 @@ body[data-page="view"] .site-a-public-search-row > .site-a-public-filter-check {
 
 /* Site A public portrait viewer: slightly larger QR display. */
 @media (max-width:699px) and (orientation:portrait) {
- body[data-page="view"] #overlay > #full-image {width:116vw;}
+ body[data-page="view"] #overlay > #full-image {width:122vw;}
 }
