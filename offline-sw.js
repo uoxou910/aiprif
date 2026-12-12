@@ -3,7 +3,7 @@ const SHELL='aiprif-public-shell-v1', IMAGES='aiprif-public-images-v1';
 const root=new URL(self.registration.scope), entry=new URL('index.html',root);
 const key=new URL('__offline_image__',root);
 const isEntry=u=>u.origin===root.origin&&(u.pathname===root.pathname||u.pathname===entry.pathname);
-const isAsset=u=>u.origin===root.origin&&/^assets\/(?:style\.css|config\.js|initial-colors\.js|core\.js|view\.js)$/.test(u.pathname.slice(root.pathname.length))&&u.pathname.startsWith(root.pathname);
+const isAsset=u=>u.origin===root.origin&&/^assets\/(?:style\.css|config\.js|initial-colors\.js|core\.js|view\.js|offline\.js)$/.test(u.pathname.slice(root.pathname.length))&&u.pathname.startsWith(root.pathname);
 async function prepare(response){
  if(!response.ok)throw Error('HTML unavailable');
  const html=await response.clone().text();
