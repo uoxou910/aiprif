@@ -15,7 +15,7 @@ const stripMikuko=card=>{
  }
  return {...card,code,
   mikuko:mikuko||card.mikuko===true||String(card.mikuko).toLowerCase()==='true',
-  hidden:hidden||card.visible===false};
+  hidden:hidden||card.hidden===true||card.visible===false};
 };
 function initialPublicColors(){
  const boot=window.SITE_D_BOOTSTRAP_COLORS||{};
@@ -28,6 +28,8 @@ function initialPublicColors(){
  }catch(_){}
  return initial;
 }
+const offline=window.FrecaOffline;
+let freshData=null,onlineLoad=false,lastRefresh=0;
 let cards=[],colors=initialPublicColors(),character='',query='',mikukoOnly=false,lastCardsUpdated='';const wideGrid=window.matchMedia('(min-width: 1400px)');
 
 function dateUpdate(){
@@ -36,7 +38,7 @@ function dateUpdate(){
  const d=new Date(Math.max(...timestamps));
  return `更新:${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 }
-$('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
+$('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
 const menuBtn=$('#menu-toggle'),menuPanel=$('#hamburger-panel'),menuScrim=$('#menu-scrim');
 const drawerClose=$('#drawer-close');
 function positionClose(){const r=menuBtn.getBoundingClientRect();Object.assign(drawerClose.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
@@ -60,6 +62,7 @@ const grid=$('#grid'),loadTrigger=$('#infinite-loader');
 let filteredCards=[],renderedCount=0;
 const batchSize=()=>wideGrid.matches?24:12;
 function cardMarkup(x,i,offset){
+ x={...x,image_url:offline?.imageURL(x)||x.image_url};
  return `<article class="freca-card" data-id="${esc(x.id)}" style="--stagger:${Math.min(i,9)*32}ms"><div class="card-picture" data-id="${esc(x.id)}">${(offset+i)<2&&x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.code)}" loading="eager" fetchpriority="high" decoding="async">`:cardImage(x.image_url,x.code)}</div><div class="card-detail"><div class="card-chara">${esc(x.chara)}</div><div class="card-code">${esc(x.code)}</div></div></article>`;
 }
 function maybeLoadNext(){
@@ -104,7 +107,7 @@ grid.addEventListener('click',event=>{
  if(!picture||!grid.contains(picture))return;
  const card=cards.find(x=>String(x.id)===picture.dataset.id);
  if(!card?.image_url)return;
- $('#full-image').src=card.image_url;
+ $('#full-image').src=offline?.imageURL(card)||card.image_url;
  $('#overlay').classList.remove('hidden');
 });
 let searchTimer;
@@ -118,17 +121,61 @@ $('#query').addEventListener('compositionend',e=>{
 });
 $('#public-mikuko-only').addEventListener('change',e=>{mikukoOnly=e.target.checked;render();});
 $('#close').onclick=()=>$('#overlay').classList.add('hidden');$('#overlay').onclick=e=>{if(e.target.id==='overlay')$('#overlay').classList.add('hidden');};document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#overlay').classList.add('hidden')});
-try{
- const d=await api('public');
- cards=S.newestCards((Array.isArray(d.cards)?d.cards:[]).filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
+function updateOfflineStatus(s=offline?.stats()){
+ if(!s)return;
+ $('#offline-save').textContent=s.busy?'保存中…':s.enabled?'オフライン保存を更新':'オフライン保存';
+ $('#offline-clear').hidden=!s.enabled;
+ $('#offline-clear').style.display=s.enabled?'':'none';
+ $('#offline-status').textContent=(s.enabled||s.busy?s.count+' / '+s.total+'枚　':'')+(s.info||'')+(!navigator.onLine?'　オフライン':'');
+}
+function applyData(d){
+ const next=S.newestCards((Array.isArray(d.cards)?d.cards:[]).filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
+ // The cached snapshot contains decoded cards; preserve Mikuko and reject hidden rows.
+ const changed=JSON.stringify(cards)!==JSON.stringify(next);
+ cards=next;
  if(d.colors&&typeof d.colors==='object'){
   const fresh={...S.DEFAULT_COLORS,...d.colors};
-  if(JSON.stringify(colors)!==JSON.stringify(fresh)){
-   colors=fresh;navActions.updateColors(colors);
-  }
+  if(JSON.stringify(colors)!==JSON.stringify(fresh)){colors=fresh;navActions.updateColors(colors);}
   try{localStorage.setItem(COLOR_CACHE_KEY,JSON.stringify({colors:fresh,syncedAt:Date.now()}));}catch(_){}
  }
  lastCardsUpdated=d.lastCardsUpdated||'';
- $('#update').textContent=dateUpdate();render();
-}catch(e){console.error(e);loadTrigger.hidden=true;$('#grid').innerHTML=`<div class="placeholder-panel">読み込みに失敗しました。<br>${esc(e.message)}</div>`;}
+ $('#update').textContent=dateUpdate();if(changed||!grid.children.length)render();
+}
+async function refreshOnline(){
+ if(onlineLoad||!navigator.onLine)return false;
+ onlineLoad=true;lastRefresh=Date.now();
+ try{
+  let timer;const d=await Promise.race([api('public'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('通信タイムアウト')),8000);})]).finally(()=>clearTimeout(timer));
+  if(!Array.isArray(d.cards))throw Error('公開データを確認できません');
+  applyData(d);freshData={cards,colors,lastCardsUpdated};
+  if(offline?.stats().enabled)void offline.sync(freshData,updateOfflineStatus).then(()=>{updateOfflineStatus();});
+  return true;
+ }catch(e){console.warn(e);return false;}finally{onlineLoad=false;}
+}
+$('#offline-save').onclick=async e=>{
+ e.preventDefault();if(!offline){toast('オフライン保存を利用できません');return;}
+ if(offline.stats().busy)return;
+ if(!navigator.onLine){toast('通信できる場所で保存してください');return;}
+ if(!freshData)await refreshOnline();
+ if(!freshData){toast('公開データの取得に失敗しました');return;}
+ await offline.sync(freshData,updateOfflineStatus,true);updateOfflineStatus();
+};
+$('#offline-clear').onclick=async e=>{
+ e.preventDefault();if(offline?.stats().busy)return;
+ if(!confirm('端末に保存したフレカを削除しますか？'))return;
+ await offline.clear();updateOfflineStatus();render();
+};
+window.addEventListener('offline',()=>{updateOfflineStatus();render();});
+window.addEventListener('online',()=>{updateOfflineStatus();void refreshOnline();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine&&offline?.stats().enabled&&Date.now()-lastRefresh>60000)void refreshOnline();});
+let cached=null;
+if(offline){
+ void offline.register().catch(()=>{});
+ cached=await offline.read();updateOfflineStatus();
+ if(cached)applyData(cached);
+}
+const ok=await refreshOnline();
+if(!ok&&!cached){
+ loadTrigger.hidden=true;$('#grid').innerHTML='<div class="placeholder-panel">読み込みに失敗しました。通信できる場所で再読み込みしてください。</div>';
+}
 })();
