@@ -29,9 +29,7 @@ function initialPublicColors(){
  return initial;
 }
 const offline=window.FrecaOffline;
-const DESIGN_KEY='site_a_apple_design_trial_v1';
-let appleTrial=true;try{appleTrial=localStorage.getItem(DESIGN_KEY)!=='off';}catch(_){}
-document.body.classList.toggle('apple-design-trial',appleTrial);
+document.body.classList.add('apple-design');
 let freshData=null,onlineLoad=false,lastRefresh=0;
 let cards=[],colors=initialPublicColors(),character='',query='',mikukoOnly=false,lastCardsUpdated='';const wideGrid=window.matchMedia('(min-width: 1400px)');
 
@@ -41,7 +39,7 @@ function dateUpdate(){
  const d=new Date(Math.max(...timestamps));
  return `更新:${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 }
-$('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><button type="button" id="apple-design-toggle"></button><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
+$('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
 const menuBtn=$('#menu-toggle'),menuPanel=$('#hamburger-panel'),menuScrim=$('#menu-scrim');
 const drawerClose=$('#drawer-close');
 function positionClose(){const r=menuBtn.getBoundingClientRect();Object.assign(drawerClose.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
@@ -59,26 +57,19 @@ $('#drawer-close').onclick=()=>toggleMenu(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false);});
 const navRoot=$('#character-navigation');
 const nav=buildCharacterNav(c=>{character=c;render();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
-const trialButton=$('#apple-design-toggle'),navInner=navRoot.querySelector('.bottom-nav-inner');
+const navInner=navRoot.querySelector('.bottom-nav-inner');
 const lens=document.createElement('span');lens.className='apple-nav-lens';lens.setAttribute('aria-hidden','true');navInner?.prepend(lens);
 function updateLens(){
- if(!appleTrial||!navInner||!navInner.clientWidth){lens.classList.remove('ready');return;}
+ if(!navInner||!navInner.clientWidth){lens.classList.remove('ready');return;}
  const active=navInner.querySelector('.active[data-char]');if(!active)return;
  const a=active.getBoundingClientRect(),b=navInner.getBoundingClientRect();
  lens.style.setProperty('--lens-x',(a.left-b.left)+'px');lens.style.setProperty('--lens-y',(a.top-b.top)+'px');
  lens.style.setProperty('--lens-w',a.width+'px');lens.style.setProperty('--lens-h',a.height+'px');lens.classList.add('ready');
 }
-function applyTrial(){
- document.body.classList.toggle('apple-design-trial',appleTrial);
- trialButton.textContent=appleTrial?'従来デザインに戻す':'Apple風デザインを試す';
- trialButton.setAttribute('aria-pressed',String(appleTrial));
- updateLens();
-}
-trialButton.onclick=()=>{appleTrial=!appleTrial;try{localStorage.setItem(DESIGN_KEY,appleTrial?'on':'off');}catch(_){}applyTrial();};
 navRoot.addEventListener('click',()=>requestAnimationFrame(updateLens));
 navRoot.querySelector('.nav-scroller')?.addEventListener('scroll',updateLens,{passive:true});
 window.addEventListener('resize',updateLens,{passive:true});
-applyTrial();
+updateLens();
 
 // Keep the data load single-shot, but progressively append visible DOM cards.
 // At six columns each append is four full rows (24 cards); otherwise 20.
@@ -133,7 +124,7 @@ grid.addEventListener('click',event=>{
  const card=cards.find(x=>String(x.id)===picture.dataset.id);
  if(!card?.image_url)return;
  $('#full-image').src=offline?.imageURL(card)||card.image_url;
- openZoom(picture);
+ openZoom();
 });
 let searchTimer;
 $('#query').addEventListener('input',e=>{
@@ -146,27 +137,22 @@ $('#query').addEventListener('compositionend',e=>{
 });
 $('#public-mikuko-only').addEventListener('change',e=>{mikukoOnly=e.target.checked;render();});
 const zoomOverlay=$('#overlay'),zoomImage=$('#full-image');
-let zoomMotion=null,zoomOrigin=null,zoomSequence=0;
-const motionAllowed=()=>appleTrial&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof zoomImage.animate==='function';
-function openZoom(picture){
- const seq=++zoomSequence;zoomMotion?.cancel();zoomOrigin=picture.querySelector('img')||picture;
+let zoomMotion=null,zoomSequence=0;
+const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof zoomImage.animate==='function';
+function openZoom(){
+ ++zoomSequence;zoomMotion?.cancel();
  zoomOverlay.classList.remove('apple-zoom-closing','hidden');
  if(!motionAllowed())return;
- const a=zoomOrigin.getBoundingClientRect(),b=zoomImage.getBoundingClientRect();
- if(!a.width||!a.height||!b.width||!b.height)return;
- const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2,scale=Math.min(a.width/b.width,a.height/b.height);
- zoomMotion=zoomImage.animate([{transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',opacity:.65},{transform:'none',opacity:1}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'});
+ zoomMotion=zoomImage.animate([{transform:'scale(.86)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
 }
 function closeZoom(){
- if(zoomOverlay.classList.contains('hidden'))return;
+ if(zoomOverlay.classList.contains('hidden')||zoomOverlay.classList.contains('apple-zoom-closing'))return;
  const seq=++zoomSequence;
  if(!motionAllowed()){zoomMotion?.cancel();zoomOverlay.classList.remove('apple-zoom-closing');zoomOverlay.classList.add('hidden');return;}
- const from=getComputedStyle(zoomImage).transform;zoomMotion?.cancel();
- const b=zoomImage.getBoundingClientRect(),a=zoomOrigin?.isConnected?zoomOrigin.getBoundingClientRect():null;
- const to=a&&b.width&&b.height?'translate('+(a.left+a.width/2-b.left-b.width/2)+'px,'+(a.top+a.height/2-b.top-b.height/2)+'px) scale('+Math.min(a.width/b.width,a.height/b.height)+')':'scale(.94)';
- zoomOverlay.classList.add('apple-zoom-closing');
- zoomMotion=zoomImage.animate([{transform:from,opacity:1},{transform:to,opacity:0}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
- const finish=()=>{if(seq!==zoomSequence)return;zoomOverlay.classList.add('hidden');zoomOverlay.classList.remove('apple-zoom-closing');};
+ const from=getComputedStyle(zoomImage).transform,alpha=getComputedStyle(zoomImage).opacity;
+ zoomMotion?.cancel();zoomOverlay.classList.add('apple-zoom-closing');
+ zoomMotion=zoomImage.animate([{transform:from,opacity:alpha},{transform:'scale(.92)',opacity:0}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+ const finish=()=>{if(seq!==zoomSequence)return;zoomOverlay.classList.add('hidden');zoomOverlay.classList.remove('apple-zoom-closing');zoomMotion?.cancel();};
  zoomMotion.finished.then(finish,()=>{});
 }
 $('#close').onclick=closeZoom;zoomOverlay.onclick=e=>{if(e.target.id==='overlay')closeZoom();};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeZoom();});
