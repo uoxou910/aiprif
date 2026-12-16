@@ -1613,3 +1613,25 @@ body:not(.apple-design) .apple-nav-lens {display:none!important;}
 }
 
 body[data-page="view"].apple-design #full-image {transform-origin:center center;}
+
+/* Public navigation: match CDE label color, size and glass underline. */
+@media(max-width:699px){
+ body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char),
+ body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char).active {
+  color:#706C8B!important;
+ }
+ body[data-page="view"].apple-design .bottom-nav .nav-label {
+  position:relative;display:inline-block;font-size:12px;color:#706C8B!important;
+  -webkit-text-fill-color:#706C8B!important;background:none!important;
+  -webkit-background-clip:border-box;background-clip:border-box;filter:none;
+ }
+ body[data-page="view"].apple-design .bottom-char .nav-label::after {
+  content:"";position:absolute;left:-3px;right:-3px;bottom:-4px;height:2px;
+  border-radius:999px;
+  background:var(--item-background,var(--item-color,#575279));
+  background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,0) 85%),var(--item-background,var(--item-color,#575279));
+  box-shadow:0 1px 3px rgba(87,82,121,.12),inset 0 .5px 0 rgba(255,255,255,.45);
+  opacity:.86;
+ }
+ body[data-page="view"].apple-design .bottom-all .nav-label::after {content:none;}
+}
