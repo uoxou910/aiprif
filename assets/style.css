@@ -1584,16 +1584,16 @@ body[data-page="view"].apple-design .overlay-close:active {transform:scale(.9);}
  }
  body[data-page="view"].apple-design .site-a-public-search-row > .search:focus-within {background:rgba(255,255,255,.95);box-shadow:0 3px 14px rgba(39,32,49,.12),inset 0 0 0 1px rgba(87,82,121,.25);}
  body[data-page="view"].apple-design .bottom-nav {
-  background:rgba(169,168,171,.62);
-  border:1px solid rgba(255,255,255,.71);
-  box-shadow:0 5px 22px rgba(37,30,45,.15),0 1px 3px rgba(37,30,45,.07),inset 0 1px 1px rgba(255,255,255,.73),inset 0 -1px 1px rgba(255,255,255,.30);
+  background:rgba(255,255,255,.57);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 5px 22px rgba(43,35,52,.13),0 1px 3px rgba(43,35,52,.06),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.4);
  }
  body[data-page="view"].apple-design .bottom-nav-inner {position:relative;isolation:isolate;}
  body[data-page="view"].apple-design .apple-nav-lens {
   position:absolute;left:0;top:0;z-index:0;pointer-events:none;
   width:var(--lens-w,0px);height:var(--lens-h,0px);transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);
-  border-radius:999px;background:rgba(255,255,255,.36);
-  box-shadow:0 2px 7px rgba(30,24,41,.11),inset 0 0 0 1px rgba(255,255,255,.62);
+  border-radius:999px;background:rgba(255,255,255,.48);
+  box-shadow:0 2px 7px rgba(36,29,49,.10),inset 0 0 0 1px rgba(255,255,255,.8);
   transition:transform 320ms var(--apple-ease),width 320ms var(--apple-ease),height 320ms var(--apple-ease);opacity:0;
  }
  body[data-page="view"].apple-design .apple-nav-lens.ready {opacity:1;}
@@ -1618,11 +1618,11 @@ body[data-page="view"].apple-design #full-image {transform-origin:center center;
 @media(max-width:699px){
  body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char),
  body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char).active {
-  color:#504C69!important;
+  color:#706C8B!important;
  }
  body[data-page="view"].apple-design .bottom-nav .nav-label {
-  position:relative;display:inline-block;font-size:12px;color:#504C69!important;
-  -webkit-text-fill-color:#504C69!important;background:none!important;
+  position:relative;display:inline-block;font-size:12px;color:#706C8B!important;
+  -webkit-text-fill-color:#706C8B!important;background:none!important;
   -webkit-background-clip:border-box;background-clip:border-box;filter:none;
  }
  body[data-page="view"].apple-design .bottom-char .nav-label::after {
@@ -1634,15 +1634,4 @@ body[data-page="view"].apple-design #full-image {transform-origin:center center;
   opacity:.86;
  }
  body[data-page="view"].apple-design .bottom-all .nav-label::after {content:none;}
-}
-
-/* Smoked-glass navigation: keep the light accessibility fallback readable. */
-@media(max-width:699px){
- body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char):not(.active):active {background:rgba(255,255,255,.26);}
-}
-@media (max-width:699px) and (prefers-reduced-transparency:reduce), (max-width:699px) and (prefers-contrast:more){
- body[data-page="view"].apple-design .bottom-nav {border-color:#a19baa;}
- body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char),
- body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char).active {color:#706C8B!important;}
- body[data-page="view"].apple-design .bottom-nav .nav-label {color:#706C8B!important;-webkit-text-fill-color:#706C8B!important;}
 }
