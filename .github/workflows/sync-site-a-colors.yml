@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -15,6 +16,8 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      PAGES_ARTIFACT: site-a-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -26,9 +29,34 @@ jobs:
       - name: Build public colors
         run: node .github/scripts/build-colors.mjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - name: Upload Pages artifact
+        id: upload
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: '.'
+      - name: Wait for Pages artifact registration
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOADED_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..18}; do
+            if result="$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f "name=$PAGES_ARTIFACT" -f per_page=100 2>/dev/null)" &&
+              jq -e --arg artifact "$PAGES_ARTIFACT" --arg id "$UPLOADED_ID" '[.artifacts[] | select(.name == $artifact and .expired == false and (.id | tostring) == $id)] | length == 1' <<< "$result" >/dev/null; then
+              echo "Pages artifact $PAGES_ARTIFACT (ID $UPLOADED_ID) is registered."
+              # Let the internal Pages artifact index catch up with the REST API.
+              sleep 10
+              exit 0
+            fi
+            echo "Waiting for artifact registration ($attempt/18)..."
+            sleep 5
+          done
+          echo "::error::Pages artifact $PAGES_ARTIFACT did not become available within 90 seconds."
+          exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
