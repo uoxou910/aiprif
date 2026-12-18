@@ -1635,3 +1635,21 @@ body[data-page="view"].apple-design #full-image {transform-origin:center center;
  }
  body[data-page="view"].apple-design .bottom-all .nav-label::after {content:none;}
 }
+
+/* Installed phone app: keep card-save controls clear of the home gesture area. */
+@media(max-width:699px) {
+ html.is-installed-webapp body[data-page="edit"] .card-entry-dialog :is(#card-submit-actions,#upload-actions) > .btn.primary {
+  min-width:72px;min-height:46px;padding:10px 22px;font-size:14px;border-radius:999px;
+ }
+ html.is-installed-webapp body[data-page="edit"] :is(#dialog-shade,#upload-shade).mobile-upload-page .card-entry-dialog .dialog-actions {
+  padding-bottom:40px;
+  padding-bottom:max(40px,calc(env(safe-area-inset-bottom,0px) + 12px));
+ }
+ html.is-installed-webapp body[data-page="edit"] .dialog-shade:not(.mobile-upload-page):has(.card-entry-dialog) {
+  padding-bottom:40px;
+  padding-bottom:max(40px,calc(env(safe-area-inset-bottom,0px) + 12px));
+ }
+ html.is-installed-webapp body[data-page="edit"] .dialog-shade:not(.mobile-upload-page) .card-entry-dialog {
+  max-height:min(90dvh,calc(100dvh - 20px - max(40px,calc(env(safe-area-inset-bottom,0px) + 12px))));
+ }
+}
