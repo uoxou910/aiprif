@@ -1,4 +1,27 @@
 (()=>{'use strict';const S=window.SiteD,{$,$$,esc,norm,api,toast,chars,DEFAULT_COLORS,cleanColor,cardImage,uuid}=S;
+// PC only: keep the mobile upload path and original image bytes unchanged.
+const desktopCardUpload=()=>matchMedia('(min-width:700px) and (any-pointer:fine)').matches;
+async function runCardUploadQueue(rows,upload,progress){
+ if(!desktopCardUpload()){
+  for(const [index,row] of rows.entries()){progress(index+1,rows.length);await upload(row);}
+  return;
+ }
+ if(!rows.length)return;
+ let next=0,done=0,failed=false,firstError;
+ progress(0,rows.length);
+ const worker=async()=>{
+  while(!failed){
+   const index=next++;
+   if(index>=rows.length)return;
+   try{await upload(rows[index]);progress(++done,rows.length);}
+   catch(error){if(!failed){failed=true;firstError=error;}}
+  }
+ };
+ // Three independent image requests maximum; wait for in-flight requests
+ // before saving metadata or surfacing an error.
+ await Promise.all(Array.from({length:Math.min(3,rows.length)},worker));
+ if(failed)throw firstError;
+}
 let db=S.base(),token='',mode='cards',memoTab='owned',filter='',q='',mikukoOnly=false,editing=null,imgBuffer='',busy=false;
 let savedSnapshot=S.base(),saveTail=Promise.resolve(),writeSeq=0,discardThrough=0,pendingWrites=0;
 let cardSubmissionInProgress=false;
@@ -711,12 +734,20 @@ function openCardForm(id=''){
    && norm(siteAMikukoCode(card.code))===code
    && siteAMikukoFlag(card.code)===!!row.mikuko);
  };
+ const duplicateKey=(chara,code,mikuko)=>JSON.stringify([chara,code,!!mikuko]);
  const refreshDuplicates=()=>{
   if(single)return;
+  // Index once for multi-image PC uploads instead of scanning the full list per row.
+  const counts=desktopCardUpload()&&entries.length>1&&entries.some(x=>String(x.chara||'').trim()&&String(x.code||'').trim())?new Map():null;
+  if(counts)for(const card of db.cards){
+   const key=duplicateKey(norm(String(card.chara||'').trim()),norm(siteAMikukoCode(card.code)),siteAMikukoFlag(card.code));
+   counts.set(key,(counts.get(key)||0)+1);
+  }
   for(const row of entries){
    const button=$('[data-duplicate="'+row.key+'"]',root);
    if(!button)continue;
-   const count=duplicateMatches(row).length;
+   const chara=norm(String(row.chara||'').trim()),code=norm(String(row.code||'').trim());
+   const count=counts?(chara&&code?counts.get(duplicateKey(chara,code,row.mikuko))||0:0):duplicateMatches(row).length;
    button.textContent='同一:'+count+'件';
    button.disabled=count===0;
    button.setAttribute('aria-label',count?'一致する登録済みフレカ '+count+'件を表示':'一致する登録済みフレカはありません');
@@ -746,7 +777,7 @@ function openCardForm(id=''){
  };
  const paint=()=>{
   if(entries.length<2)copyFirstChara=false;
-  $('#upload-entries').innerHTML=entries.map((row,i)=>`<div class="upload-entry" data-entry="${esc(row.key)}"><div class="upload-thumb">${row.image?`<img src="${esc(row.image)}" alt="画像プレビュー">`:'<span>画像なし</span>'}</div><div class="upload-fields"><input type="text" data-chara="${esc(row.key)}" aria-label="${i+1}件目のキャラ名" placeholder="キャラ名" maxlength="120" value="${esc(row.chara)}" required><input data-code="${esc(row.key)}" maxlength="120" aria-label="${i+1}件目のコーデ名" placeholder="コーデ名" value="${esc(row.code)}" required></div>${!single?`<div class="site-a-upload-tags"><label class="site-a-mikuko-check site-a-upload-mikuko"><input type="checkbox" data-mikuko="${esc(row.key)}" ${row.mikuko?'checked':''}>ミクコ</label><button type="button" class="site-a-duplicate-count" data-duplicate="${esc(row.key)}" disabled>同一:0件</button></div>`:''}${!single&&entries.length>1?`<button type="button" data-remove-entry="${esc(row.key)}" class="upload-remove" aria-label="${i+1}件目を削除">×</button>`:''}</div>`).join('');
+  $('#upload-entries').innerHTML=entries.map((row,i)=>`<div class="upload-entry" data-entry="${esc(row.key)}"><div class="upload-thumb">${row.image?`<img src="${esc(row.image)}" alt="画像プレビュー"${desktopCardUpload()?' loading="lazy" decoding="async"':''}>`:'<span>画像なし</span>'}</div><div class="upload-fields"><input type="text" data-chara="${esc(row.key)}" aria-label="${i+1}件目のキャラ名" placeholder="キャラ名" maxlength="120" value="${esc(row.chara)}" required><input data-code="${esc(row.key)}" maxlength="120" aria-label="${i+1}件目のコーデ名" placeholder="コーデ名" value="${esc(row.code)}" required></div>${!single?`<div class="site-a-upload-tags"><label class="site-a-mikuko-check site-a-upload-mikuko"><input type="checkbox" data-mikuko="${esc(row.key)}" ${row.mikuko?'checked':''}>ミクコ</label><button type="button" class="site-a-duplicate-count" data-duplicate="${esc(row.key)}" disabled>同一:0件</button></div>`:''}${!single&&entries.length>1?`<button type="button" data-remove-entry="${esc(row.key)}" class="upload-remove" aria-label="${i+1}件目を削除">×</button>`:''}</div>`).join('');
   const bulkRow=$('#site-a-chara-copy-row'),bulkCheck=$('#site-a-chara-copy');
   bulkRow.classList.toggle('hidden',single||entries.length<2);
   bulkCheck.checked=copyFirstChara;
@@ -819,9 +850,7 @@ function openCardForm(id=''){
  try{
   const fileRows=valid.filter(row=>row.file);
   if(!demo){
-   let uploaded=0;
-   for(const row of fileRows){
-    siteACardProgress(`画像をアップロード中 ${++uploaded}/${fileRows.length}件。このページを閉じないでください`);
+   await runCardUploadQueue(fileRows,async row=>{
     const raw=await new Promise((resolve,reject)=>{
      const reader=new FileReader();
      reader.onerror=()=>reject(Error('画像を読み込めませんでした'));
@@ -831,7 +860,7 @@ function openCardForm(id=''){
     const image=await adminApi('uploadImage',{filename:row.file.name,mimeType:row.file.type,base64:raw});
     if(!image?.url||!/^https:\/\//.test(image.url))throw Error('画像URLが取得できませんでした');
     row.image=image.url;
-   }
+   },(done,total)=>siteACardProgress(`画像をアップロード中 ${done}/${total}件。このページを閉じないでください`));
   }
   const now=new Date().toISOString();
   for(const row of valid){
