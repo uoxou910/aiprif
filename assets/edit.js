@@ -1,7 +1,11 @@
 (()=>{'use strict';const S=window.SiteD,{$,$$,esc,norm,api,toast,chars,DEFAULT_COLORS,cleanColor,cardImage,uuid}=S;
-// Keep image bytes unchanged; cap parallel requests to limit mobile memory usage.
+// PC only: keep the mobile upload path and original image bytes unchanged.
 const desktopCardUpload=()=>matchMedia('(min-width:700px) and (any-pointer:fine)').matches;
-async function runCardUploadQueue(rows,upload,progress,limit=desktopCardUpload()?3:2){
+async function runCardUploadQueue(rows,upload,progress){
+ if(!desktopCardUpload()){
+  for(const [index,row] of rows.entries()){progress(index+1,rows.length);await upload(row);}
+  return;
+ }
  if(!rows.length)return;
  let next=0,done=0,failed=false,firstError;
  progress(0,rows.length);
@@ -9,12 +13,13 @@ async function runCardUploadQueue(rows,upload,progress,limit=desktopCardUpload()
   while(!failed){
    const index=next++;
    if(index>=rows.length)return;
-   try{await upload(rows[index],index);progress(++done,rows.length);}
+   try{await upload(rows[index]);progress(++done,rows.length);}
    catch(error){if(!failed){failed=true;firstError=error;}}
   }
  };
- // Drain in-flight requests before saving metadata or surfacing an error.
- await Promise.all(Array.from({length:Math.min(limit,rows.length)},worker));
+ // Three independent image requests maximum; wait for in-flight requests
+ // before saving metadata or surfacing an error.
+ await Promise.all(Array.from({length:Math.min(3,rows.length)},worker));
  if(failed)throw firstError;
 }
 let db=S.base(),token='',mode='cards',memoTab='owned',filter='',q='',mikukoOnly=false,editing=null,imgBuffer='',busy=false;
@@ -732,8 +737,8 @@ function openCardForm(id=''){
  const duplicateKey=(chara,code,mikuko)=>JSON.stringify([chara,code,!!mikuko]);
  const refreshDuplicates=()=>{
   if(single)return;
-  // Index once for multi-image uploads instead of scanning the full list per row.
-  const counts=entries.length>1&&entries.some(x=>String(x.chara||'').trim()&&String(x.code||'').trim())?new Map():null;
+  // Index once for multi-image PC uploads instead of scanning the full list per row.
+  const counts=desktopCardUpload()&&entries.length>1&&entries.some(x=>String(x.chara||'').trim()&&String(x.code||'').trim())?new Map():null;
   if(counts)for(const card of db.cards){
    const key=duplicateKey(norm(String(card.chara||'').trim()),norm(siteAMikukoCode(card.code)),siteAMikukoFlag(card.code));
    counts.set(key,(counts.get(key)||0)+1);
@@ -772,7 +777,7 @@ function openCardForm(id=''){
  };
  const paint=()=>{
   if(entries.length<2)copyFirstChara=false;
-  $('#upload-entries').innerHTML=entries.map((row,i)=>`<div class="upload-entry" data-entry="${esc(row.key)}"><div class="upload-thumb">${row.image?`<img src="${esc(row.image)}" alt="画像プレビュー" loading="lazy" decoding="async">`:'<span>画像なし</span>'}</div><div class="upload-fields"><input type="text" data-chara="${esc(row.key)}" aria-label="${i+1}件目のキャラ名" placeholder="キャラ名" maxlength="120" value="${esc(row.chara)}" required><input data-code="${esc(row.key)}" maxlength="120" aria-label="${i+1}件目のコーデ名" placeholder="コーデ名" value="${esc(row.code)}" required></div>${!single?`<div class="site-a-upload-tags"><label class="site-a-mikuko-check site-a-upload-mikuko"><input type="checkbox" data-mikuko="${esc(row.key)}" ${row.mikuko?'checked':''}>ミクコ</label><button type="button" class="site-a-duplicate-count" data-duplicate="${esc(row.key)}" disabled>同一:0件</button></div>`:''}${!single&&entries.length>1?`<button type="button" data-remove-entry="${esc(row.key)}" class="upload-remove" aria-label="${i+1}件目を削除">×</button>`:''}</div>`).join('');
+  $('#upload-entries').innerHTML=entries.map((row,i)=>`<div class="upload-entry" data-entry="${esc(row.key)}"><div class="upload-thumb">${row.image?`<img src="${esc(row.image)}" alt="画像プレビュー"${desktopCardUpload()?' loading="lazy" decoding="async"':''}>`:'<span>画像なし</span>'}</div><div class="upload-fields"><input type="text" data-chara="${esc(row.key)}" aria-label="${i+1}件目のキャラ名" placeholder="キャラ名" maxlength="120" value="${esc(row.chara)}" required><input data-code="${esc(row.key)}" maxlength="120" aria-label="${i+1}件目のコーデ名" placeholder="コーデ名" value="${esc(row.code)}" required></div>${!single?`<div class="site-a-upload-tags"><label class="site-a-mikuko-check site-a-upload-mikuko"><input type="checkbox" data-mikuko="${esc(row.key)}" ${row.mikuko?'checked':''}>ミクコ</label><button type="button" class="site-a-duplicate-count" data-duplicate="${esc(row.key)}" disabled>同一:0件</button></div>`:''}${!single&&entries.length>1?`<button type="button" data-remove-entry="${esc(row.key)}" class="upload-remove" aria-label="${i+1}件目を削除">×</button>`:''}</div>`).join('');
   const bulkRow=$('#site-a-chara-copy-row'),bulkCheck=$('#site-a-chara-copy');
   bulkRow.classList.toggle('hidden',single||entries.length<2);
   bulkCheck.checked=copyFirstChara;
