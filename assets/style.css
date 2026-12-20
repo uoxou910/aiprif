@@ -1653,3 +1653,21 @@ body[data-page="view"].apple-design #full-image {transform-origin:center center;
   max-height:min(90dvh,calc(100dvh - 20px - max(40px,calc(env(safe-area-inset-bottom,0px) + 12px))));
  }
 }
+
+/* Installed web apps: keep image-preview close controls above the image and out of system UI. */
+@media (display-mode:standalone), (display-mode:fullscreen) {
+ .overlay > .overlay-close {
+  position:absolute;
+  top:max(20px,calc(env(safe-area-inset-top,0px) + 12px));
+  right:max(25px,calc(env(safe-area-inset-right,0px) + 12px));
+  z-index:2;
+  touch-action:manipulation;
+ }
+}
+/* Some iOS home-screen modes report a zero top inset despite the status bar. */
+@media (display-mode:standalone) and (orientation:portrait) and (max-width:767px),
+       (display-mode:fullscreen) and (orientation:portrait) and (max-width:767px) {
+ .overlay > .overlay-close {
+  top:max(64px,calc(env(safe-area-inset-top,0px) + 12px));
+ }
+}
