@@ -22,7 +22,7 @@ async function runCardUploadQueue(rows,upload,progress){
   await upload(row,ready.data);
  }
 }
-let db=S.base(),token='',mode='cards',memoTab='owned',filter='',q='',mikukoOnly=false,editing=null,imgBuffer='',busy=false;
+let db=S.base(),token='',mode='cards',memoTab='owned',filter='',q='',mikukoOnly=false,unnamedOnly=false,editing=null,imgBuffer='',busy=false;
 let savedSnapshot=S.base(),saveTail=Promise.resolve(),writeSeq=0,discardThrough=0,pendingWrites=0;
 let cardSubmissionInProgress=false;
 // The current Site A GAS schema stores no separate visibility field.
@@ -328,7 +328,7 @@ function save(action='save',payload={}){
 }
 function filterbar(placeholder){return `<label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="search" type="search" placeholder="" aria-label="${esc(placeholder)}" autocomplete="off" value="${esc(q)}"></label>`;}
 function charOptions(){return `<div class="character-filter" id="filter-row" aria-label="キャラクターを絞り込み"><button class="filter-pill filter-all ${!filter?'active':''}" data-filter="" style="${S.characterStyle('すべて',db.colors)}">すべて</button><div class="filter-scroll" tabindex="0" aria-label="左右にスクロールしてキャラクターを選択">${chars.map(c=>`<button class="filter-pill ${filter===c?'active':''}" data-filter="${esc(c)}" style="${S.characterStyle(c,db.colors)}">${esc(c)}</button>`).join('')}</div></div>`;}
-function renderCards(){const rows=S.newestCards(db.cards.filter(x=>(!filter||x.chara===filter)&&(!mikukoOnly||siteAMikukoFlag(x.code))&&norm(siteAMikukoCode(x.code)).includes(norm(q))));return `<div class="section-head"><h2>フレカ一覧 <small class="note">${rows.length}件</small></h2></div><div class="site-a-mikuko-search-row">${filterbar('コーデ名で検索')}<label class="site-a-mikuko-check site-a-mikuko-search-check"><input type="checkbox" id="site-a-mikuko-only" ${mikukoOnly?'checked':''}>ミクコ</label></div>${charOptions()}<div class="admin-card-grid">${rows.length?rows.map(x=>`<article class="admin-card ${siteAHiddenFlag(x.code)?'site-a-unlisted':''}"><div class="admin-image" data-view-image="${esc(x.id)}">${cardImage(x.image_url,siteAMikukoCode(x.code))}</div><div class="admin-card-body"><div class="admin-title">${esc(x.chara)}</div><div class="admin-sub">${esc(siteAMikukoCode(x.code))}${siteAHiddenFlag(x.code)?' ・ 非公開':''}</div><div class="row"><button class="tiny-btn" data-edit="cards:${esc(x.id)}">編集</button><button type="button" class="tiny-btn" data-visibility="${esc(x.id)}">${siteAHiddenFlag(x.code)?'公開':'非公開'}</button><button class="tiny-btn danger" data-remove="cards:${esc(x.id)}">削除</button></div></div></article>`).join(''):'<div class="placeholder-panel">フレカがありません</div>'}</div>`;}
+function renderCards(){const rows=S.newestCards(db.cards.filter(x=>(!filter||x.chara===filter)&&(!mikukoOnly||siteAMikukoFlag(x.code))&&(!unnamedOnly||!siteAMikukoCode(x.code).trim()||siteAMikukoCode(x.code).trim()==='コーデ名未設定')&&norm(siteAMikukoCode(x.code)).includes(norm(q))));return `<div class="section-head"><h2>フレカ一覧 <small class="note">${rows.length}件</small></h2></div><div class="site-a-mikuko-search-row">${filterbar('コーデ名で検索')}<label class="site-a-mikuko-check site-a-mikuko-search-check"><input type="checkbox" id="site-a-mikuko-only" ${mikukoOnly?'checked':''} >ミクコ</label></div><div style="display:flex;justify-content:flex-end;margin:6px 0 9px"><label class="site-a-mikuko-check"><input type="checkbox" id="site-a-unnamed-only" ${unnamedOnly?'checked':''}>コーデ名未設定</label></div>${charOptions()}<div class="admin-card-grid">${rows.length?rows.map(x=>`<article class="admin-card ${siteAHiddenFlag(x.code)?'site-a-unlisted':''}"><div class="admin-image" data-view-image="${esc(x.id)}">${cardImage(x.image_url,siteAMikukoCode(x.code))}</div><div class="admin-card-body"><div class="admin-title">${esc(x.chara)}</div><div class="admin-sub">${esc(siteAMikukoCode(x.code))}${siteAHiddenFlag(x.code)?' ・ 非公開':''}</div><div class="row"><button class="tiny-btn" data-edit="cards:${esc(x.id)}">編集</button><button type="button" class="tiny-btn" data-visibility="${esc(x.id)}">${siteAHiddenFlag(x.code)?'公開':'非公開'}</button><button class="tiny-btn danger" data-remove="cards:${esc(x.id)}">削除</button></div></div></article>`).join(''):'<div class="placeholder-panel">フレカがありません</div>'}</div>`;}
 function ownershipRows(){const rows=[...db.owned.map(x=>({...x,source:'owned'})),...db.plans.filter(x=>x.done).map(x=>({...x,source:'plans'}))];const map=new Map();for(const x of rows){const k=norm(x.code)+'|'+x.chara;if(!map.has(k))map.set(k,x);else if(x.source==='owned')map.set(k,x);}return [...map.values()];}
 function renderOwned(){
  const rows=ownershipRows().filter(x=>(!filter||x.chara===filter)&&norm(x.code).includes(norm(q)));
@@ -380,6 +380,7 @@ function draw(preserveFilter=false){
  $$('[data-menu-screen]').forEach(button=>button.classList.toggle('selected',button.dataset.menuScreen===(mode==='cards'?'cards':'colors')));
  setAdminContent(mode==='cards'?renderCards():renderColors(),preserveFilter);
  const mikukoCheckbox=$('#site-a-mikuko-only');if(mikukoCheckbox)mikukoCheckbox.onchange=e=>{mikukoOnly=e.target.checked;draw(true);};
+ const unnamedCheckbox=$('#site-a-unnamed-only');if(unnamedCheckbox)unnamedCheckbox.onchange=e=>{unnamedOnly=e.target.checked;draw(true);};
  const input=$('#search');if(input){
    let composing=false;
    const commit=()=>{
@@ -865,7 +866,7 @@ function openCardForm(id=''){
   }
   db.lastCardsUpdated=now;
   // Avoid rebuilding every image when only an existing card's labels changed.
-  if(single&&fileRows.length===0&&!filter&&!q&&!mikukoOnly){
+  if(single&&fileRows.length===0&&!filter&&!q&&!mikukoOnly&&!unnamedOnly){
    const card=valid[0];
    const entry=$$('[data-edit]').find(b=>b.dataset.edit==='cards:'+card.id)?.closest('.admin-card');
    const displayedIds=$$('[data-edit]').map(b=>b.dataset.edit);
