@@ -97,6 +97,65 @@ function runMotion(el,from,to,{duration=240,ease='power3.out',cssEase='cubic-bez
   try{if(engine==='gsap')animation.kill();else animation.cancel();}finally{reset();}
  }};
 }
+
+// One connected shape: a thin rail and a rounded branch with concave shoulders.
+// Geometry is interpolated, not rasterized; only interaction starts a tween.
+function liquidRailPath(g){
+ const {length,depth}=g;
+ const n=x=>Number(x.toFixed(2));
+ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+ const x0=clamp(g.start,0,length),x1=clamp(g.end,x0,length);
+ const bottom=clamp(g.bottom,0,depth),railTop=clamp(bottom-g.thickness,0,bottom);
+ const r=Math.min((bottom-railTop)/2,(x1-x0)/4);
+ const l=clamp(g.left,x0+r,x1-r),rr=clamp(g.right,l,x1-r);
+ const top=clamp(g.top,0,railTop);
+ const corner=Math.min(g.corner,(rr-l)/3,(railTop-top)/3);
+ const jl=Math.min(g.join,l-x0-r,(railTop-top)/3),jr=Math.min(g.join,x1-r-rr,(railTop-top)/3);
+ const M=(x,y)=>'M'+n(x)+' '+n(y),H=x=>'H'+n(x),V=y=>'V'+n(y),Q=(a,b,c,d)=>'Q'+n(a)+' '+n(b)+' '+n(c)+' '+n(d);
+ return [M(x0+r,railTop),H(l-jl),Q(l,railTop,l,railTop-jl),V(top+corner),Q(l,top,l+corner,top),H(rr-corner),Q(rr,top,rr,top+corner),V(railTop-jr),Q(rr,railTop,rr+jr,railTop),H(x1-r),Q(x1,railTop,x1,railTop+r),V(bottom-r),Q(x1,bottom,x1-r,bottom),H(x0+r),Q(x0,bottom,x0,bottom-r),V(railTop+r),Q(x0,railTop,x0+r,railTop),'Z'].join(' ');
+}
+function createLiquidRail(host,kind){
+ const vertical=kind==='menu',id='freca-liquid-'+kind+'-fill';
+ const el=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ el.setAttribute('class','freca-liquid-shape freca-liquid-'+kind);
+ el.setAttribute('aria-hidden','true');el.setAttribute('focusable','false');
+ el.innerHTML='<defs><linearGradient id="'+id+'" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#fff" stop-opacity="'+(vertical?'.98':'.93')+'"/><stop offset="55%" stop-color="#fff" stop-opacity="'+(vertical?'.89':'.47')+'"/><stop offset="100%" stop-color="#fff" stop-opacity="'+(vertical?'.97':'.78')+'"/></linearGradient></defs><path fill="url(#'+id+')" stroke="rgba(255,255,255,.91)" stroke-width="1" stroke-linejoin="round"'+(vertical?' transform="matrix(0 1 1 0 0 0)"':'')+'/>';
+ host.prepend(el);
+ const path=el.querySelector('path');
+ let current=null,animation=null,frame=0;
+ const stop=()=>{if(animation){animation.kill();animation=null;}if(frame){cancelAnimationFrame(frame);frame=0;}};
+ function paint(g){current={...g};path.setAttribute('d',liquidRailPath(g));}
+ function show(g,animate){
+  if(!g||g.length<=0||g.depth<=0||g.right-g.left<2){stop();current=null;host.classList.remove('liquid-ready');return;}
+  host.classList.add('liquid-ready');
+  el.setAttribute('viewBox',vertical?'0 0 '+g.depth+' '+g.length:'0 0 '+g.length+' '+g.depth);
+  if(current&&Object.keys(g).every(k=>Math.abs(g[k]-current[k])<.15))return;
+  stop();
+  if(!current||current.length!==g.length||current.depth!==g.depth||!animate||!motionEnabled()){
+   paint(g);return;
+  }
+  const from={...current};
+  const travel=((g.left+g.right)-(from.left+from.right))/2;
+  function tween(t){
+   const e=1-Math.pow(1-t,3),next={};
+   for(const key in g)next[key]=from[key]+(g[key]-from[key])*e;
+   // A small temporary stretch at the leading edge adds fluidity without moving hit targets.
+   const stretch=Math.min(vertical?18:9,Math.abs(travel)*.16)*Math.sin(Math.PI*t);
+   if(travel>0)next.right+=stretch;else next.left-=stretch;
+   paint(next);
+  }
+  if(window.gsap?.version==='3.13.0'){
+   const state={progress:0};
+   animation=window.gsap.to(state,{progress:1,duration:.38,ease:'none',onUpdate:()=>tween(state.progress),onComplete:()=>{animation=null;paint(g);}});
+  }else{
+   const start=performance.now();
+   const tick=now=>{const t=Math.min(1,(now-start)/380);tween(t);frame=t<1?requestAnimationFrame(tick):0;};
+   frame=requestAnimationFrame(tick);
+  }
+ }
+ return {show,stop,hide(){show(null,false);}};
+}
+
 let freshData=null,onlineLoad=false,lastRefresh=0;
 let cards=[],colors=initialPublicColors(),character='',query='',mikukoOnly=false,lastCardsUpdated='';const wideGrid=window.matchMedia('(min-width: 1400px)');
 
@@ -109,13 +168,47 @@ function dateUpdate(){
 $('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
 const menuBtn=$('#menu-toggle'),menuPanel=$('#hamburger-panel'),menuScrim=$('#menu-scrim');
 const drawerClose=$('#drawer-close');
+
+const menuRail=createLiquidRail(menuPanel,'menu');
+let menuTarget=null;
+function menuRows(){
+ return Array.from(menuPanel.querySelectorAll(':scope > a,:scope > button')).filter(el=>!el.hidden&&el.getClientRects().length&&getComputedStyle(el).display!=='none');
+}
+function updateMenuRail(target,animate=true){
+ if(!menuPanel.classList.contains('is-open'))return;
+ const rows=menuRows();
+ if(!rows.length||menuPanel.scrollHeight>menuPanel.clientHeight+2||menuPanel.clientWidth<180){
+  menuRail.hide();return;
+ }
+ target=rows.includes(target)?target:rows[0];
+ const p=menuPanel.getBoundingClientRect(),a=target.getBoundingClientRect(),first=rows[0].getBoundingClientRect(),h=menuPanel.clientHeight,w=menuPanel.clientWidth;
+ const top=Math.max(4,first.top-p.top-12),bottom=h-13;
+ const left=Math.max(top+8,a.top-p.top+1),right=Math.min(bottom-8,a.bottom-p.top-1);
+ if(right-left<8){menuRail.hide();return;}
+ menuTarget=target;
+ menuRail.show({length:h,depth:w,start:top,end:bottom,bottom:w-9,thickness:13,left,right,top:10,corner:12,join:10},animate);
+}
+menuPanel.addEventListener('pointerover',event=>{
+ const target=event.target.closest('a,button');
+ if(target&&target!==menuTarget&&menuRows().includes(target))updateMenuRail(target);
+});
+menuPanel.addEventListener('focusin',event=>{
+ const target=event.target.closest('a,button');
+ if(target)updateMenuRail(target);
+});
+menuPanel.addEventListener('pointerdown',event=>{
+ const target=event.target.closest('a,button');
+ if(target)updateMenuRail(target);
+},{passive:true});
+window.addEventListener('resize',()=>updateMenuRail(menuTarget,false),{passive:true});
+
 function positionClose(){const r=menuBtn.getBoundingClientRect();Object.assign(drawerClose.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
 function toggleMenu(open){
  if(open)positionClose();
  menuBtn.setAttribute('aria-expanded',String(open));
  menuPanel.classList.toggle('is-open',open);menuScrim.classList.toggle('is-open',open);
  drawerClose.classList.toggle('is-open',open);drawerClose.setAttribute('aria-hidden',String(!open));
- if(open)drawerClose.focus({preventScroll:true});else menuBtn.focus({preventScroll:true});
+ if(open){drawerClose.focus({preventScroll:true});loadMotionLibrary();updateMenuRail(null,false);}else{menuRail.hide();menuTarget=null;menuBtn.focus({preventScroll:true});}
 }
 window.addEventListener('resize',()=>{if(menuPanel.classList.contains('is-open'))positionClose();});
 menuBtn.onclick=()=>toggleMenu(!menuPanel.classList.contains('is-open'));
@@ -151,6 +244,8 @@ window.addEventListener('scroll',()=>{
  });
 },{passive:true});
 const lens=document.createElement('span');lens.className='apple-nav-lens';lens.setAttribute('aria-hidden','true');navInner?.prepend(lens);
+const navRail=navInner?createLiquidRail(navInner,'nav'):null;
+let lastLiquidChar=null;
 const shine=document.createElement('span');shine.className='freca-lens-shine';lens.appendChild(shine);
 let shineMotion=null;
 function lightLens(){
@@ -175,7 +270,15 @@ function positionGlassLens(root,highlight){
  highlight.style.setProperty('--lens-h',(a.height/sy)+'px');
  highlight.classList.add('ready');
 }
-function updateLens(){positionGlassLens(navInner,lens);}
+function updateLens(){
+ positionGlassLens(navInner,lens);
+ if(!navRail||!navInner?.clientWidth||!lens.classList.contains('ready')){navRail?.hide();lastLiquidChar=null;return;}
+ const width=navInner.clientWidth,height=navInner.clientHeight;
+ const x=parseFloat(lens.style.getPropertyValue('--lens-x')),y=parseFloat(lens.style.getPropertyValue('--lens-y')),w=parseFloat(lens.style.getPropertyValue('--lens-w'));
+ const key=navInner.querySelector('.active[data-char]')?.dataset.char;
+ const changed=lastLiquidChar!==null&&key!==lastLiquidChar;lastLiquidChar=key;
+ navRail.show({length:width,depth:height,start:3,end:width-3,bottom:height-3,thickness:7,left:x+1,right:x+w-1,top:Math.max(3,y+1),corner:12,join:7},changed);
+}
 let lensFrame=0;
 function queueLens(){if(lensFrame)return;lensFrame=requestAnimationFrame(()=>{lensFrame=0;updateLens();});}
 navRoot.addEventListener('click',queueLens);
