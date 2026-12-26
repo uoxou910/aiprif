@@ -1,8 +1,8 @@
-<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261227.03"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261227.04"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
 /* Selective A public restore: 261220.04 + mobile bottom navigation from 261226.03. */
 @media(max-width:699px){
  body[data-page="view"].apple-design .bottom-nav {
-  background:rgba(255,255,255,.19);
+  background:rgba(170,171,177,.18);
   border:1px solid rgba(255,255,255,.96);
   -webkit-backdrop-filter:blur(.6px) saturate(1.12);backdrop-filter:blur(.6px) saturate(1.12);
   box-shadow:0 7px 23px rgba(39,30,50,.17),0 1px 3px rgba(39,30,50,.10),inset 0 1px 2px rgba(255,255,255,.96),inset 0 -1px 2px rgba(255,255,255,.72);
@@ -43,18 +43,18 @@ body[data-page="view"].apple-design .freca-lens-shine.freca-motion-running {tran
 /* Clear optical glass, mobile navigation only. */
 .freca-clear-defs {position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;}
 .freca-clear-pane {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0;}
-.freca-clear-scene {position:absolute;inset:-20px;background:#fff;pointer-events:none;rotate:0deg;}
+.freca-clear-scene {position:absolute;inset:-32px;background:#fff;pointer-events:none;rotate:0deg;}
 .freca-clear-scene > .freca-card {position:absolute!important;margin:0!important;animation:none!important;transition:none!important;transform:none!important;opacity:1!important;pointer-events:none;}
 .freca-clear-scene .card-picture,.freca-clear-scene img {animation:none!important;transition:none!important;transform:none!important;}
 @media(max-width:699px){
- body[data-page="view"].apple-design .bottom-nav.freca-clear-native {background:rgba(255,255,255,.21);-webkit-backdrop-filter:url(#freca-clear-optics) saturate(1.1);backdrop-filter:url(#freca-clear-optics) saturate(1.1);}
+ body[data-page="view"].apple-design .bottom-nav.freca-clear-native {background:rgba(170,171,177,.18);-webkit-backdrop-filter:url(#freca-clear-optics) saturate(1.1);backdrop-filter:url(#freca-clear-optics) saturate(1.1);}
  body[data-page="view"].apple-design .bottom-nav.freca-clear-mirror {background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;}
- .freca-clear-pane::after {content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.23);pointer-events:none;}
+ .freca-clear-pane::after {content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(170,171,177,.18);pointer-events:none;}
  body[data-page="view"].apple-design .bottom-nav-inner {z-index:2;}
  body[data-page="view"].apple-design .bottom-nav .nav-label {text-shadow:0 0 3px rgba(255,255,255,.95),0 0 5px rgba(255,255,255,.9);}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.freca-clear-pane{display:none!important;}}
-</style></head><body data-page="view"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261227.03"></script><script>(function(){const mobile=matchMedia("(max-width:699px)");let started=false;function start(){if(started||!mobile.matches||navigator.connection?.saveData)return;started=true;const load=()=>import("./assets/clear-glass-261227.03.mjs").catch(()=>{});if(window.requestIdleCallback)requestIdleCallback(load,{timeout:1400});else setTimeout(load,300);}mobile.addEventListener("change",start);start();})();</script><script>(function(){
+</style></head><body data-page="view"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261227.03"></script><script>(function(){const mobile=matchMedia("(max-width:699px)");let started=false;function start(){if(started||!mobile.matches||navigator.connection?.saveData)return;started=true;const load=()=>import("./assets/clear-glass-261227.04.mjs").catch(()=>{});if(window.requestIdleCallback)requestIdleCallback(load,{timeout:1400});else setTimeout(load,300);}mobile.addEventListener("change",start);start();})();</script><script>(function(){
  'use strict';
  const page=new URL('index.html',location.href);
  const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
