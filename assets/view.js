@@ -30,6 +30,73 @@ function initialPublicColors(){
 }
 const offline=window.FrecaOffline;
 document.body.classList.add('apple-design');
+// Self-hosted, pinned GSAP core. The gallery never waits for the optional engine.
+const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let motionLoadState='idle',motionIdleScheduled=false;
+const motionEnabled=()=>!reducedMotion.matches;
+function loadMotionLibrary(){
+ if(!motionEnabled()||!navigator.onLine||motionLoadState!=='idle')return;
+ if(window.gsap?.version==='3.13.0'){motionLoadState='ready';document.body.dataset.motionEngine='gsap';return;}
+ motionLoadState='loading';
+ const script=document.createElement('script');script.async=true;
+ script.src=new URL('assets/vendor/gsap-3.13.0.min.js',document.baseURI).href;
+ script.onload=()=>{
+  motionLoadState=window.gsap?.version==='3.13.0'?'ready':'failed';
+  document.body.dataset.motionEngine=motionLoadState==='ready'?'gsap':'native';
+ };
+ script.onerror=()=>{motionLoadState='failed';document.body.dataset.motionEngine='native';script.remove();};
+ document.head.appendChild(script);
+}
+function scheduleMotionLibrary(){
+ if(motionIdleScheduled||!motionEnabled()||!navigator.onLine||navigator.connection?.saveData)return;
+ motionIdleScheduled=true;
+ if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(loadMotionLibrary,{timeout:1600});
+ else setTimeout(loadMotionLibrary,900);
+}
+window.addEventListener('online',()=>{if(motionLoadState==='failed'){motionLoadState='idle';motionIdleScheduled=false;}scheduleMotionLibrary();});
+document.body.dataset.motionEngine='native';
+
+// Only transform/opacity are animated. No animation is allowed to block rendering,
+// pointer input, or the close action. Native animation is the offline/early fallback.
+function runMotion(el,from,to,{duration=240,ease='power3.out',cssEase='cubic-bezier(.22,1,.36,1)',delay=0,complete}={}){
+ if(!el||!motionEnabled()){complete?.();return null;}
+ loadMotionLibrary();
+ const keys=Object.keys(from);
+ const before=keys.map(key=>[key,el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);
+ let engine=null,animation=null,finished=false;
+ const reset=()=>{
+  if(engine==='gsap')try{window.gsap.set(el,{clearProps:keys.join(',')});}catch(_){}
+  for(const [key,value,priority] of before){if(value)el.style.setProperty(key,value,priority);else el.style.removeProperty(key);}
+  el.classList.remove('freca-motion-running');
+ };
+ const finish=()=>{
+  if(finished)return;
+  finished=true;
+  try{complete?.();}finally{
+   if(engine==='native')animation?.cancel();
+   reset();
+  }
+ };
+ el.classList.add('freca-motion-running');
+ if(motionLoadState==='ready'&&window.gsap){
+  try{
+   engine='gsap';
+   animation=window.gsap.fromTo(el,from,{...to,duration:duration/1000,delay:delay/1000,ease,overwrite:false,onComplete:finish});
+  }catch(error){reset();engine=null;animation=null;el.classList.add('freca-motion-running');}
+ }
+ if(!animation&&typeof el.animate==='function'){
+  try{
+   engine='native';animation=el.animate([from,to],{duration,delay,easing:cssEase,fill:'both'});
+   animation.finished.then(finish,()=>{});
+  }catch(_){engine=null;animation=null;}
+ }
+ if(!animation){finish();return null;}
+ return {cancel(){
+  if(finished)return;
+  finished=true;
+  try{if(engine==='gsap')animation.kill();else animation.cancel();}finally{reset();}
+ }};
+}
 let freshData=null,onlineLoad=false,lastRefresh=0;
 let cards=[],colors=initialPublicColors(),character='',query='',mikukoOnly=false,lastCardsUpdated='';const wideGrid=window.matchMedia('(min-width: 1400px)');
 
@@ -42,23 +109,37 @@ function dateUpdate(){
 $('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
 const menuBtn=$('#menu-toggle'),menuPanel=$('#hamburger-panel'),menuScrim=$('#menu-scrim');
 const drawerClose=$('#drawer-close');
+let drawerMotions=[];
 function positionClose(){const r=menuBtn.getBoundingClientRect();Object.assign(drawerClose.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
 function toggleMenu(open){
  if(open)positionClose();
  menuBtn.setAttribute('aria-expanded',String(open));
  menuPanel.classList.toggle('is-open',open);menuScrim.classList.toggle('is-open',open);
  drawerClose.classList.toggle('is-open',open);drawerClose.setAttribute('aria-hidden',String(!open));
- if(open)drawerClose.focus({preventScroll:true});else menuBtn.focus({preventScroll:true});
+ for(const m of drawerMotions)m?.cancel();
+ drawerMotions=[];
+ if(open){
+  drawerClose.focus({preventScroll:true});
+  const links=Array.from(menuPanel.querySelectorAll('a,button')).filter(el=>!el.hidden&&el.style.display!=='none');
+  drawerMotions=links.map((el,i)=>runMotion(el,{transform:'translateX(12px)',opacity:.45},{transform:'translateX(0px)',opacity:1},{duration:260,delay:Math.min(i,4)*18,ease:'power3.out'}));
+ }else menuBtn.focus({preventScroll:true});
 }
 window.addEventListener('resize',()=>{if(menuPanel.classList.contains('is-open'))positionClose();});
 menuBtn.onclick=()=>toggleMenu(!menuPanel.classList.contains('is-open'));
 menuScrim.onclick=()=>toggleMenu(false);
 $('#drawer-close').onclick=()=>toggleMenu(false);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuPanel.classList.contains('is-open'))toggleMenu(false);});
 const navRoot=$('#character-navigation');
-const nav=buildCharacterNav(c=>{character=c;render();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
+const nav=buildCharacterNav(c=>{if(character===c)return;character=c;render(true);lightLens();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
 const navInner=navRoot.querySelector('.bottom-nav-inner');
 const lens=document.createElement('span');lens.className='apple-nav-lens';lens.setAttribute('aria-hidden','true');navInner?.prepend(lens);
+const shine=document.createElement('span');shine.className='freca-lens-shine';lens.appendChild(shine);
+let shineMotion=null;
+function lightLens(){
+ if(!navInner?.clientWidth||!motionEnabled())return;
+ shineMotion?.cancel();
+ shineMotion=runMotion(shine,{transform:'translateX(-100%)',opacity:.55},{transform:'translateX(100%)',opacity:0},{duration:360,ease:'power2.out'});
+}
 function updateLens(){
  if(!navInner||!navInner.clientWidth){lens.classList.remove('ready');return;}
  const active=navInner.querySelector('.active[data-char]');if(!active)return;
@@ -74,7 +155,7 @@ updateLens();
 // Keep the data load single-shot, but progressively append visible DOM cards.
 // At six columns each append is four full rows (24 cards); otherwise 20.
 const grid=$('#grid'),loadTrigger=$('#infinite-loader');
-let filteredCards=[],renderedCount=0;
+let filteredCards=[],renderedCount=0,gridMotion=null;
 const batchSize=()=>wideGrid.matches?24:12;
 function cardMarkup(x,i,offset){
  const saved=offline?.isSaved(x);
@@ -97,13 +178,15 @@ function appendNextBatch(){
  loadTrigger.hidden=renderedCount>=filteredCards.length;
  if(!loadTrigger.hidden)requestAnimationFrame(maybeLoadNext);
 }
-function render(){
+function render(animateChange=false){
+ gridMotion?.cancel();gridMotion=null;
  const normalizedQuery=norm(query);
  filteredCards=cards.filter(x=>(!character||x.chara===character)&&(!mikukoOnly||x.mikuko===true)&&(!query||norm(x.code).includes(normalizedQuery)));
  renderedCount=0;
  grid.innerHTML=filteredCards.length?'':'<div class="placeholder-panel">カードがありません</div>';
  loadTrigger.hidden=!filteredCards.length;
  if(filteredCards.length)appendNextBatch();
+ if(animateChange)gridMotion=runMotion(grid,{transform:'translateY(7px)',opacity:.68},{transform:'translateY(0px)',opacity:1},{duration:210,ease:'power3.out'});
 }
 // The sentinel automatically requests the next batch near the viewport.
 if('IntersectionObserver' in window){
@@ -124,36 +207,51 @@ grid.addEventListener('click',event=>{
  const card=cards.find(x=>String(x.id)===picture.dataset.id);
  if(!card?.image_url)return;
  $('#full-image').src=offline?.imageURL(card)||card.image_url;
- openZoom();
+ openZoom(picture);
 });
 let searchTimer;
 $('#query').addEventListener('input',e=>{
  query=e.target.value;
  clearTimeout(searchTimer);
- if(!e.isComposing)searchTimer=setTimeout(render,100);
+ if(!e.isComposing)searchTimer=setTimeout(()=>render(true),100);
 });
 $('#query').addEventListener('compositionend',e=>{
- query=e.target.value;clearTimeout(searchTimer);searchTimer=setTimeout(render,100);
+ query=e.target.value;clearTimeout(searchTimer);searchTimer=setTimeout(()=>render(true),100);
 });
-$('#public-mikuko-only').addEventListener('change',e=>{mikukoOnly=e.target.checked;render();});
+$('#public-mikuko-only').addEventListener('change',e=>{mikukoOnly=e.target.checked;render(true);});
 const zoomOverlay=$('#overlay'),zoomImage=$('#full-image');
-let zoomMotion=null,zoomSequence=0;
-const motionAllowed=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof zoomImage.animate==='function';
-function openZoom(){
- ++zoomSequence;zoomMotion?.cancel();
+let zoomMotion=null,zoomSequence=0,zoomSource=null;
+// Match the clicked card's visible centre and scale, without resizing the actual image
+// or the fixed close button. If the card has left the viewport, use a short centre fade.
+function zoomOrigin(){
+ if(!zoomSource?.isConnected)return 'translate(0px,0px) scale(.9)';
+ const source=zoomSource.getBoundingClientRect(),target=zoomImage.getBoundingClientRect();
+ if(!source.width||!source.height||!target.width||!target.height||source.bottom<0||source.top>innerHeight||source.right<0||source.left>innerWidth)return 'translate(0px,0px) scale(.9)';
+ const w=zoomImage.naturalWidth||zoomSource.naturalWidth||target.width;
+ const h=zoomImage.naturalHeight||zoomSource.naturalHeight||target.height;
+ const fit=Math.min(target.width/w,target.height/h);
+ const scale=Math.max(.12,Math.min(.94,source.width/(w*fit),source.height/(h*fit)));
+ const dx=(source.left+source.width/2)-(target.left+target.width/2),dy=(source.top+source.height/2)-(target.top+target.height/2);
+ return 'translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px) scale('+scale.toFixed(4)+')';
+}
+function openZoom(picture){
+ ++zoomSequence;zoomMotion?.cancel();zoomMotion=null;
+ zoomSource=picture?.querySelector('img')||picture||null;
  zoomOverlay.classList.remove('apple-zoom-closing','hidden');
- if(!motionAllowed())return;
- zoomMotion=zoomImage.animate([{transform:'scale(.86)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+ if(!motionEnabled())return;
+ const from=zoomOrigin();
+ zoomMotion=runMotion(zoomImage,{transform:from,opacity:.5},{transform:'translate(0px,0px) scale(1)',opacity:1},{duration:330,ease:'back.out(0.65)',cssEase:'cubic-bezier(.18,.84,.26,1.06)'});
 }
 function closeZoom(){
  if(zoomOverlay.classList.contains('hidden')||zoomOverlay.classList.contains('apple-zoom-closing'))return;
  const seq=++zoomSequence;
- if(!motionAllowed()){zoomMotion?.cancel();zoomOverlay.classList.remove('apple-zoom-closing');zoomOverlay.classList.add('hidden');return;}
- const from=getComputedStyle(zoomImage).transform,alpha=getComputedStyle(zoomImage).opacity;
- zoomMotion?.cancel();zoomOverlay.classList.add('apple-zoom-closing');
- zoomMotion=zoomImage.animate([{transform:from,opacity:alpha},{transform:'scale(.92)',opacity:0}],{duration:220,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
- const finish=()=>{if(seq!==zoomSequence)return;zoomOverlay.classList.add('hidden');zoomOverlay.classList.remove('apple-zoom-closing');zoomMotion?.cancel();};
- zoomMotion.finished.then(finish,()=>{});
+ const style=getComputedStyle(zoomImage),from=style.transform==='none'?'translate(0px,0px) scale(1)':style.transform,alpha=Number(style.opacity)||1;
+ zoomMotion?.cancel();zoomMotion=null;
+ const finish=()=>{if(seq!==zoomSequence)return;zoomOverlay.classList.add('hidden');zoomOverlay.classList.remove('apple-zoom-closing');zoomSource=null;};
+ if(!motionEnabled()){finish();return;}
+ const to=zoomOrigin();
+ zoomOverlay.classList.add('apple-zoom-closing');
+ zoomMotion=runMotion(zoomImage,{transform:from,opacity:alpha},{transform:to,opacity:0},{duration:240,ease:'power2.inOut',cssEase:'cubic-bezier(.35,0,.35,1)',complete:finish});
 }
 $('#close').onclick=closeZoom;zoomOverlay.onclick=e=>{if(e.target.id==='overlay')closeZoom();};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeZoom();});
 function updateSavedChecks(){
@@ -191,6 +289,7 @@ function applyData(d){
  }
  lastCardsUpdated=d.lastCardsUpdated||'';
  $('#update').textContent=dateUpdate();if(changed||!grid.children.length)render();
+ scheduleMotionLibrary();
 }
 async function refreshOnline(){
  if(onlineLoad||!navigator.onLine)return false;
