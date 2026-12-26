@@ -121,7 +121,7 @@ function toggleMenu(open){
  if(open){
   drawerClose.focus({preventScroll:true});
   const links=Array.from(menuPanel.querySelectorAll('a,button')).filter(el=>!el.hidden&&el.style.display!=='none');
-  drawerMotions=links.map((el,i)=>runMotion(el,{transform:'translateX(12px)',opacity:.45},{transform:'translateX(0px)',opacity:1},{duration:260,delay:Math.min(i,4)*18,ease:'power3.out'}));
+  drawerMotions=links.map((el,i)=>runMotion(el,{transform:'translateX(12px)',opacity:.45},{transform:'translateX(0px)',opacity:1},{duration:320,delay:Math.min(i,4)*28,ease:'back.out(0.8)'}));
  }else menuBtn.focus({preventScroll:true});
 }
 window.addEventListener('resize',()=>{if(menuPanel.classList.contains('is-open'))positionClose();});
@@ -132,24 +132,65 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuPanel.classList
 const navRoot=$('#character-navigation');
 const nav=buildCharacterNav(c=>{if(character===c)return;character=c;render(true);lightLens();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
 const navInner=navRoot.querySelector('.bottom-nav-inner');
+const bottomNav=navRoot.querySelector('.bottom-nav');
+const desktopNav=navRoot.querySelector('.desktop-tabs');
+const desktopLens=document.createElement('span');desktopLens.className='desktop-glass-lens';desktopLens.setAttribute('aria-hidden','true');desktopNav?.prepend(desktopLens);
+// One tiny, static displacement map, no WebGL, no extra request or continuous animation.
+const glassTransparency=window.matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
+const canRefract=CSS.supports('backdrop-filter','url(#freca-glass-refraction)')&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+if(canRefract){
+ navRoot.insertAdjacentHTML('beforeend','<svg class="glass-filter-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><filter id="freca-glass-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".026 .055" numOctaves="1" seed="7" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>');
+}
+let refractionTimer=0;
+function flashRefraction(){
+ if(!canRefract||glassTransparency.matches||!motionEnabled()||!bottomNav?.clientWidth)return;
+ bottomNav.classList.add('glass-refracting');
+ clearTimeout(refractionTimer);refractionTimer=setTimeout(()=>bottomNav.classList.remove('glass-refracting'),420);
+}
+bottomNav?.addEventListener('pointerdown',flashRefraction,{passive:true});
+let lastScrollY=Math.max(0,window.scrollY),scrollAnchor=lastScrollY,scrollDirection=0,scrollFrame=0;
+window.addEventListener('scroll',()=>{
+ if(scrollFrame)return;
+ scrollFrame=requestAnimationFrame(()=>{
+  scrollFrame=0;const y=Math.max(0,window.scrollY),dir=Math.sign(y-lastScrollY);
+  if(dir&&dir!==scrollDirection){scrollAnchor=lastScrollY;scrollDirection=dir;}
+  lastScrollY=y;
+  if(y<48||!motionEnabled()||dir<0&&scrollAnchor-y>12){bottomNav?.classList.remove('is-scroll-compact');}
+  else if(dir>0&&y-scrollAnchor>28){bottomNav?.classList.add('is-scroll-compact');}
+ });
+},{passive:true});
 const lens=document.createElement('span');lens.className='apple-nav-lens';lens.setAttribute('aria-hidden','true');navInner?.prepend(lens);
 const shine=document.createElement('span');shine.className='freca-lens-shine';lens.appendChild(shine);
 let shineMotion=null;
 function lightLens(){
  if(!navInner?.clientWidth||!motionEnabled())return;
+ flashRefraction();
  shineMotion?.cancel();
- shineMotion=runMotion(shine,{transform:'translateX(-100%)',opacity:.55},{transform:'translateX(100%)',opacity:0},{duration:360,ease:'power2.out'});
+ shineMotion=runMotion(shine,{transform:'translateX(-100%)',opacity:.85},{transform:'translateX(100%)',opacity:0},{duration:430,ease:'power2.out'});
 }
-function updateLens(){
- if(!navInner||!navInner.clientWidth){lens.classList.remove('ready');return;}
- const active=navInner.querySelector('.active[data-char]');if(!active)return;
- const a=active.getBoundingClientRect(),b=navInner.getBoundingClientRect();
- lens.style.setProperty('--lens-x',(a.left-b.left)+'px');lens.style.setProperty('--lens-y',(a.top-b.top)+'px');
- lens.style.setProperty('--lens-w',a.width+'px');lens.style.setProperty('--lens-h',a.height+'px');lens.classList.add('ready');
+function positionGlassLens(root,highlight){
+ if(!root||!root.clientWidth){highlight.classList.remove('ready');return;}
+ const active=root.querySelector('.active[data-char]');if(!active){highlight.classList.remove('ready');return;}
+ // Local coordinates independent of the scroll-compact transform.
+ const a=active.getBoundingClientRect(),b=root.getBoundingClientRect();
+ const sx=b.width/root.offsetWidth||1,sy=b.height/root.offsetHeight||1;
+ const sc=active.closest('.nav-scroller');
+ const visible=sc?sc.getBoundingClientRect():b;
+ if(a.right<=visible.left||a.left>=visible.right){highlight.classList.remove('ready');return;}
+ const left=Math.max(a.left,visible.left),right=Math.min(a.right,visible.right);
+ highlight.style.setProperty('--lens-x',((left-b.left)/sx+root.scrollLeft)+'px');
+ highlight.style.setProperty('--lens-y',((a.top-b.top)/sy)+'px');
+ highlight.style.setProperty('--lens-w',((right-left)/sx)+'px');
+ highlight.style.setProperty('--lens-h',(a.height/sy)+'px');
+ highlight.classList.add('ready');
 }
-navRoot.addEventListener('click',()=>requestAnimationFrame(updateLens));
-navRoot.querySelector('.nav-scroller')?.addEventListener('scroll',updateLens,{passive:true});
-window.addEventListener('resize',updateLens,{passive:true});
+function updateLens(){positionGlassLens(navInner,lens);positionGlassLens(desktopNav,desktopLens);}
+let lensFrame=0;
+function queueLens(){if(lensFrame)return;lensFrame=requestAnimationFrame(()=>{lensFrame=0;updateLens();});}
+navRoot.addEventListener('click',queueLens);
+navRoot.querySelector('.nav-scroller')?.addEventListener('scroll',queueLens,{passive:true});
+desktopNav?.addEventListener('scroll',queueLens,{passive:true});
+window.addEventListener('resize',queueLens,{passive:true});
 updateLens();
 
 // Keep the data load single-shot, but progressively append visible DOM cards.
@@ -186,7 +227,14 @@ function render(animateChange=false){
  grid.innerHTML=filteredCards.length?'':'<div class="placeholder-panel">カードがありません</div>';
  loadTrigger.hidden=!filteredCards.length;
  if(filteredCards.length)appendNextBatch();
- if(animateChange)gridMotion=runMotion(grid,{transform:'translateY(7px)',opacity:.68},{transform:'translateY(0px)',opacity:1},{duration:210,ease:'power3.out'});
+ if(animateChange&&motionEnabled()){
+  // Limit stagger to the first visible batch; no work for initial load or appended cards.
+  const first=Array.from(grid.querySelectorAll('.freca-card')).slice(0,12);
+  for(const [i,el] of first.entries()){
+   el.style.setProperty('--glass-delay',Math.min(i,7)*22+'ms');el.classList.add('glass-enter');
+   el.addEventListener('animationend',()=>{el.classList.remove('glass-enter');el.style.removeProperty('--glass-delay');},{once:true});
+  }
+ }
 }
 // The sentinel automatically requests the next batch near the viewport.
 if('IntersectionObserver' in window){
@@ -207,7 +255,7 @@ grid.addEventListener('click',event=>{
  const card=cards.find(x=>String(x.id)===picture.dataset.id);
  if(!card?.image_url)return;
  $('#full-image').src=offline?.imageURL(card)||card.image_url;
- openZoom(picture);
+ openZoom(picture,card);
 });
 let searchTimer;
 $('#query').addEventListener('input',e=>{
@@ -234,13 +282,31 @@ function zoomOrigin(){
  const dx=(source.left+source.width/2)-(target.left+target.width/2),dy=(source.top+source.height/2)-(target.top+target.height/2);
  return 'translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px) scale('+scale.toFixed(4)+')';
 }
-function openZoom(picture){
+function imageGlow(img,card){
+ const fallback=S.themeMain(colors[card?.chara||character||'すべて'],S.DEFAULT_COLORS[card?.chara||character||'すべて']);
+ if(!img?.complete||!img.naturalWidth)return fallback;
+ try{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=12;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return fallback;
+  ctx.drawImage(img,0,0,12,12);
+  const {data}=ctx.getImageData(0,0,12,12);let sum=[0,0,0],weight=0;
+  for(let i=0;i<data.length;i+=4){
+   const rgb=Array.from(data.subarray(i,i+3)),hi=Math.max(...rgb),lo=Math.min(...rgb);
+   if(data[i+3]<180||hi<65||hi-lo<24)continue;
+   const w=(hi-lo)/255;weight+=w;for(let j=0;j<3;j++)sum[j]+=rgb[j]*w;
+  }
+  if(weight<1)return fallback;
+  return 'rgb('+sum.map(v=>Math.round(v/weight)).join(',')+')';
+ }catch(_){return fallback;}
+}
+function openZoom(picture,card){
  ++zoomSequence;zoomMotion?.cancel();zoomMotion=null;
  zoomSource=picture?.querySelector('img')||picture||null;
+ zoomOverlay.style.setProperty('--zoom-glow',imageGlow(zoomSource,card));
  zoomOverlay.classList.remove('apple-zoom-closing','hidden');
  if(!motionEnabled())return;
  const from=zoomOrigin();
- zoomMotion=runMotion(zoomImage,{transform:from,opacity:.5},{transform:'translate(0px,0px) scale(1)',opacity:1},{duration:330,ease:'back.out(0.65)',cssEase:'cubic-bezier(.18,.84,.26,1.06)'});
+ zoomMotion=runMotion(zoomImage,{transform:from,opacity:.5},{transform:'translate(0px,0px) scale(1)',opacity:1},{duration:380,ease:'back.out(0.85)',cssEase:'cubic-bezier(.18,.84,.26,1.06)'});
 }
 function closeZoom(){
  if(zoomOverlay.classList.contains('hidden')||zoomOverlay.classList.contains('apple-zoom-closing'))return;
@@ -332,3 +398,4 @@ if(!ok&&!cached){
  loadTrigger.hidden=true;$('#grid').innerHTML='<div class="placeholder-panel">読み込みに失敗しました。通信できる場所で再読み込みしてください。</div>';
 }
 })();
+
