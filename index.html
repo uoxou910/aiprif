@@ -1,28 +1,24 @@
-<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261226.05"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261227.03"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
 /* Selective A public restore: 261220.04 + mobile bottom navigation from 261226.03. */
 @media(max-width:699px){
  body[data-page="view"].apple-design .bottom-nav {
-  background:linear-gradient(155deg,rgba(255,255,255,.48),rgba(255,255,255,.06) 48%,rgba(255,255,255,.23)),rgba(236,232,242,.27);
+  background:rgba(255,255,255,.19);
   border:1px solid rgba(255,255,255,.96);
-  -webkit-backdrop-filter:blur(12px) saturate(1.85);backdrop-filter:blur(12px) saturate(1.85);
-  box-shadow:0 8px 28px rgba(39,30,50,.20),0 2px 4px rgba(39,30,50,.08),inset 0 2px 2px rgba(255,255,255,.95),inset 0 -2px 3px rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(.6px) saturate(1.12);backdrop-filter:blur(.6px) saturate(1.12);
+  box-shadow:0 7px 23px rgba(39,30,50,.17),0 1px 3px rgba(39,30,50,.10),inset 0 1px 2px rgba(255,255,255,.96),inset 0 -1px 2px rgba(255,255,255,.72);
   transition:transform 300ms cubic-bezier(.19,.85,.27,1.15);
   transform-origin:center bottom;
  }
  body[data-page="view"].apple-design .bottom-nav.is-scroll-compact:not(:has(:focus-visible)):not(:active) {transform:translateY(3px) scale(.96,.95);}
  body[data-page="view"].apple-design .bottom-nav::before {
   content:"";position:absolute;inset:1px;pointer-events:none;border-radius:inherit;
-  background:linear-gradient(165deg,rgba(255,255,255,.55),transparent 24%,transparent 72%,rgba(255,255,255,.30));
+  background:linear-gradient(158deg,rgba(255,255,255,.72),rgba(255,255,255,.03) 20%,transparent 70%,rgba(255,255,255,.42));z-index:1;
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.53);
  }
- /* Localized optical displacement; only during touch/selection on supporting engines.
-    The normal glass blur stays active as the cross-platform fallback. */
- body[data-page="view"].apple-design .bottom-nav.glass-refracting {
-  backdrop-filter:blur(12px) saturate(1.85) url(#freca-glass-refraction);
- }
+
  body[data-page="view"].apple-design .apple-nav-lens {
   overflow:hidden;
-  background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,255,255,.20) 39%,rgba(255,255,255,.29) 65%,rgba(255,255,255,.72));
+  background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,255,255,.12) 39%,rgba(255,255,255,.17) 65%,rgba(255,255,255,.52));
   border:1px solid rgba(255,255,255,.94);
   box-shadow:0 3px 10px rgba(38,28,50,.18),inset 0 2px 2px rgba(255,255,255,.9),inset 0 -2px 2px rgba(255,255,255,.67);
   transition:transform 390ms cubic-bezier(.18,.85,.24,1.16),width 390ms cubic-bezier(.18,.85,.24,1.16),height 390ms cubic-bezier(.18,.85,.24,1.16),opacity 130ms ease;
@@ -38,14 +34,27 @@ body[data-page="view"].apple-design .freca-lens-shine.freca-motion-running {tran
  body[data-page="view"].apple-design .bottom-nav.is-scroll-compact {transform:none!important;}
  body[data-page="view"].apple-design .bottom-nav :is(.bottom-all,.bottom-char):active {transform:none!important;}
  body[data-page="view"].apple-design .freca-lens-shine {display:none;}
- body[data-page="view"].apple-design .bottom-nav.glass-refracting {backdrop-filter:blur(12px) saturate(1.85);}
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
  body[data-page="view"].apple-design .bottom-nav {background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:#aaa4b0;}
  body[data-page="view"].apple-design .apple-nav-lens {background:#eae7ee!important;}
  body[data-page="view"].apple-design .bottom-nav::before,body[data-page="view"].apple-design .freca-lens-shine {display:none;}
 }
-</style></head><body data-page="view"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261226.05"></script><script>(function(){
+/* Clear optical glass, mobile navigation only. */
+.freca-clear-defs {position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;}
+.freca-clear-pane {position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:0;}
+.freca-clear-scene {position:absolute;inset:-20px;background:#fff;pointer-events:none;rotate:0deg;}
+.freca-clear-scene > .freca-card {position:absolute!important;margin:0!important;animation:none!important;transition:none!important;transform:none!important;opacity:1!important;pointer-events:none;}
+.freca-clear-scene .card-picture,.freca-clear-scene img {animation:none!important;transition:none!important;transform:none!important;}
+@media(max-width:699px){
+ body[data-page="view"].apple-design .bottom-nav.freca-clear-native {background:rgba(255,255,255,.21);-webkit-backdrop-filter:url(#freca-clear-optics) saturate(1.1);backdrop-filter:url(#freca-clear-optics) saturate(1.1);}
+ body[data-page="view"].apple-design .bottom-nav.freca-clear-mirror {background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;}
+ .freca-clear-pane::after {content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.23);pointer-events:none;}
+ body[data-page="view"].apple-design .bottom-nav-inner {z-index:2;}
+ body[data-page="view"].apple-design .bottom-nav .nav-label {text-shadow:0 0 3px rgba(255,255,255,.95),0 0 5px rgba(255,255,255,.9);}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.freca-clear-pane{display:none!important;}}
+</style></head><body data-page="view"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261227.03"></script><script>(function(){const mobile=matchMedia("(max-width:699px)");let started=false;function start(){if(started||!mobile.matches||navigator.connection?.saveData)return;started=true;const load=()=>import("./assets/clear-glass-261227.03.mjs").catch(()=>{});if(window.requestIdleCallback)requestIdleCallback(load,{timeout:1400});else setTimeout(load,300);}mobile.addEventListener("change",start);start();})();</script><script>(function(){
  'use strict';
  const page=new URL('index.html',location.href);
  const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
