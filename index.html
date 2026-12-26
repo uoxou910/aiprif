@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261226.02"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
+<!doctype html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>(function(){if(navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches){document.documentElement.classList.add('is-installed-webapp');document.querySelector('meta[name="viewport"]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');}})();</script><meta name="theme-color" content="#ffffff"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>フレカ置き場 - メイン</title><link rel="stylesheet" href="assets/style.css?v=261220.04"><meta name="freca-release" content="261226.03"><style>@media (max-width:699px) {body[data-page="view"] .card-picture > img {content-visibility:visible!important;}}
 /* A public-only design trial 261226.01: compact, image-first, shared spacing tokens. */
 body[data-page="view"][data-design="trial"] {
  --trial-space-1:4px;--trial-space-2:8px;--trial-space-3:12px;--trial-space-4:16px;
@@ -119,7 +119,106 @@ body[data-page="view"][data-design="trial"] .freca-lens-shine {
  body[data-page="view"][data-design="trial"] .apple-nav-lens {background:#eae7ee;}
  body[data-page="view"][data-design="trial"] .freca-lens-shine {display:none;}
 }
-</style></head><body data-page="view" data-design="trial"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261226.02"></script><script>(function(){
+/* A public glass experiment 261226.03; scoped, no new runtime dependency. */
+body[data-page="view"][data-design="trial"] {
+ --glass-rim:rgba(255,255,255,.96);
+ --glass-shadow:0 5px 18px rgba(42,32,56,.14),0 1px 3px rgba(42,32,56,.07),inset 0 1px 1px rgba(255,255,255,.98),inset 0 -1px 2px rgba(255,255,255,.7);
+}
+body[data-page="view"][data-design="trial"] .search-dock {
+ background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body[data-page="view"][data-design="trial"] .site-a-public-search-row > :is(.search,.site-a-public-filter-check) {
+ position:relative;overflow:hidden;border-radius:999px;border-color:rgba(255,255,255,.96);
+ background:linear-gradient(155deg,rgba(255,255,255,.76),rgba(255,255,255,.14) 52%,rgba(255,255,255,.52)),rgba(235,232,240,.52);
+ -webkit-backdrop-filter:blur(15px) saturate(1.65);backdrop-filter:blur(15px) saturate(1.65);
+ box-shadow:var(--glass-shadow);
+ transition:transform 300ms cubic-bezier(.22,.8,.25,1.35),box-shadow 180ms ease;
+}
+body[data-page="view"][data-design="trial"] .site-a-public-search-row > .search:focus-within {
+ background:rgba(255,255,255,.88);box-shadow:var(--glass-shadow),0 0 0 2px rgba(87,82,121,.34);
+}
+body[data-page="view"][data-design="trial"] :is(.site-a-public-filter-check,.hamburger,.drawer-close):active {transform:scale(.95);}
+body[data-page="view"][data-design="trial"] .hamburger-panel {
+ background:linear-gradient(135deg,rgba(255,255,255,.56),transparent 48%,rgba(255,255,255,.35)),rgba(246,243,251,.65);
+ -webkit-backdrop-filter:blur(24px) saturate(1.65);backdrop-filter:blur(24px) saturate(1.65);
+ border-left:1px solid var(--glass-rim);box-shadow:-12px 0 46px rgba(32,27,39,.18),inset 2px 0 3px rgba(255,255,255,.9);
+ transition:transform 410ms cubic-bezier(.21,.82,.22,1.05),opacity 240ms ease,visibility 0s 410ms;
+}
+body[data-page="view"][data-design="trial"] .hamburger-panel.is-open {transition-delay:0s;}
+body[data-page="view"][data-design="trial"] .menu-scrim {-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(20,17,27,.16);}
+body[data-page="view"][data-design="trial"] .card-picture {transition:transform 330ms cubic-bezier(.16,.8,.28,1.5);}
+body[data-page="view"][data-design="trial"] .card-picture:active {transform:scale(.94);transition-duration:80ms;}
+body[data-page="view"][data-design="trial"] .freca-card {animation:none;}
+body[data-page="view"][data-design="trial"] .freca-card.glass-enter {animation:freca-glass-enter 290ms cubic-bezier(.19,.85,.3,1) both;animation-delay:var(--glass-delay,0ms);}
+@keyframes freca-glass-enter {from{opacity:.35;transform:translateY(9px) scale(.98)}to{opacity:1;transform:none}}
+body[data-page="view"][data-design="trial"] #overlay {isolation:isolate;background:rgba(22,18,29,.62);}
+body[data-page="view"][data-design="trial"] #overlay::before {
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 50% 46%,var(--zoom-glow,#d7b7e9) 0%,transparent 65%);
+ opacity:.38;
+}
+body[data-page="view"][data-design="trial"] #overlay.apple-zoom-closing {opacity:0;}
+body[data-page="view"][data-design="trial"] .overlay-close {
+ background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(255,255,255,.55));
+ border:1px solid var(--glass-rim);box-shadow:var(--glass-shadow);
+}
+body[data-page="view"][data-design="trial"] .glass-filter-defs {position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;}
+@media(min-width:700px){
+ body[data-page="view"][data-design="trial"] .desktop-tabs {position:relative;isolation:isolate;}
+ body[data-page="view"][data-design="trial"] .desktop-tabs .char-tab {position:relative;z-index:1;}
+ body[data-page="view"][data-design="trial"] .desktop-tabs .char-tab.active::after {transform:scaleX(0);}
+ body[data-page="view"][data-design="trial"] .desktop-glass-lens {
+  position:absolute;top:0;left:0;height:var(--lens-h,40px);width:var(--lens-w,60px);border-radius:14px;
+  transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);pointer-events:none;opacity:0;
+  background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(226,221,235,.44));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 2px 5px rgba(44,34,56,.09);
+  transition:transform 360ms cubic-bezier(.18,.85,.25,1.12),width 360ms cubic-bezier(.18,.85,.25,1.12);
+ }
+ body[data-page="view"][data-design="trial"] .desktop-glass-lens.ready {opacity:1;}
+}
+@media(max-width:699px){
+ body[data-page="view"][data-design="trial"] .desktop-glass-lens {display:none;}
+ body[data-page="view"][data-design="trial"] .bottom-nav {
+  background:linear-gradient(155deg,rgba(255,255,255,.48),rgba(255,255,255,.06) 48%,rgba(255,255,255,.23)),rgba(236,232,242,.27);
+  border:1px solid var(--glass-rim);
+  -webkit-backdrop-filter:blur(12px) saturate(1.85);backdrop-filter:blur(12px) saturate(1.85);
+  box-shadow:0 8px 28px rgba(39,30,50,.20),0 2px 4px rgba(39,30,50,.08),inset 0 2px 2px rgba(255,255,255,.95),inset 0 -2px 3px rgba(255,255,255,.8);
+  transition:transform 300ms cubic-bezier(.19,.85,.27,1.15);
+  transform-origin:center bottom;
+ }
+ body[data-page="view"][data-design="trial"] .bottom-nav.is-scroll-compact:not(:has(:focus-visible)):not(:active) {transform:translateY(3px) scale(.96,.95);}
+ body[data-page="view"][data-design="trial"] .bottom-nav::before {
+  content:"";position:absolute;inset:1px;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(165deg,rgba(255,255,255,.55),transparent 24%,transparent 72%,rgba(255,255,255,.30));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.53);
+ }
+ /* Localized optical displacement; only during touch/selection on supporting engines.
+    The normal glass blur stays active as the cross-platform fallback. */
+ body[data-page="view"][data-design="trial"] .bottom-nav.glass-refracting {
+  backdrop-filter:blur(12px) saturate(1.85) url(#freca-glass-refraction);
+ }
+ body[data-page="view"][data-design="trial"] .apple-nav-lens {
+  background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,255,255,.20) 39%,rgba(255,255,255,.29) 65%,rgba(255,255,255,.72));
+  border:1px solid rgba(255,255,255,.94);
+  box-shadow:0 3px 10px rgba(38,28,50,.18),inset 0 2px 2px rgba(255,255,255,.9),inset 0 -2px 2px rgba(255,255,255,.67);
+  transition:transform 390ms cubic-bezier(.18,.85,.24,1.16),width 390ms cubic-bezier(.18,.85,.24,1.16),height 390ms cubic-bezier(.18,.85,.24,1.16),opacity 130ms ease;
+ }
+ body[data-page="view"][data-design="trial"] .freca-lens-shine {background:linear-gradient(105deg,transparent 12%,rgba(255,255,255,.12) 30%,rgba(255,255,255,.95) 48%,rgba(255,255,255,.18) 61%,transparent 85%);}
+ body[data-page="view"][data-design="trial"] .bottom-nav :is(.bottom-all,.bottom-char) {transition:transform 320ms cubic-bezier(.22,.8,.25,1.4);}
+ body[data-page="view"][data-design="trial"] .bottom-nav :is(.bottom-all,.bottom-char):active {transform:scale(.92);}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-page="view"][data-design="trial"] :is(.glass-enter,.desktop-glass-lens,.bottom-nav,.apple-nav-lens,.card-picture,.hamburger-panel,.site-a-public-filter-check) {animation:none!important;transition:none!important;}
+ body[data-page="view"][data-design="trial"] .bottom-nav.is-scroll-compact {transform:none!important;}
+ body[data-page="view"][data-design="trial"] :is(.card-picture,.bottom-all,.bottom-char,.site-a-public-filter-check,.hamburger,.drawer-close):active {transform:none!important;}
+ body[data-page="view"][data-design="trial"] .bottom-nav.glass-refracting {backdrop-filter:blur(12px) saturate(1.85);}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body[data-page="view"][data-design="trial"] :is(.search-dock,.bottom-nav,.hamburger-panel,.site-a-public-search-row > .search,.site-a-public-filter-check,.overlay-close) {background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-color:#aaa4b0;}
+ body[data-page="view"][data-design="trial"] :is(.apple-nav-lens,.desktop-glass-lens) {background:#eae7ee!important;}
+ body[data-page="view"][data-design="trial"] .bottom-nav::before,body[data-page="view"][data-design="trial"] #overlay::before {display:none;}
+}
+</style></head><body data-page="view" data-design="trial"><div id="app"></div><script src="assets/config.js?v=20261204.01"></script><script src="assets/initial-colors.js?v=20261204.01"></script><script src="assets/core.js?v=20261206.01"></script><script src="assets/offline.js?v=20261212.05"></script><script src="assets/view.js?v=261226.03"></script><script>(function(){
  'use strict';
  const page=new URL('index.html',location.href);
  const installed=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
