@@ -109,19 +109,15 @@ function dateUpdate(){
 $('#app').innerHTML=`<header class="app-header"><div class="title-bar"><div class="header-inner"><div class="app-title">${esc(window.SITE_D_CONFIG.appName)}</div><div class="view-header-actions"><span class="header-date" id="update"></span><button class="hamburger" id="menu-toggle" type="button" aria-label="メニューを開く" aria-expanded="false"><svg class="hamburger-lines" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="2"/><rect x="2" y="11" width="20" height="2"/><rect x="2" y="17" width="20" height="2"/></svg></button></div></div></div></header><div class="menu-scrim" id="menu-scrim"></div><nav class="hamburger-panel" id="hamburger-panel" aria-label="メニュー"><a href="edit.html">管理画面へ切替</a><a href="./?refresh=1" data-freca-refresh>再読み込み</a><a href="#" id="offline-save">オフライン保存</a><a href="#" id="offline-clear" hidden style="display:none">保存データを削除</a><div id="offline-status" role="status" aria-live="polite" style="padding:8px 16px;font-size:12px;color:#736e7a;line-height:1.6"></div><div class="freca-build" style="margin-top:auto;padding:12px 16px 0;color:#99939f;font-size:10px;line-height:1.4;font-weight:400;text-align:left">Build ${document.querySelector('meta[name="freca-release"]')?.content||'不明'}</div></nav><button class="drawer-close" id="drawer-close" type="button" aria-label="メニューを閉じる" aria-hidden="true">×</button><div class="container search-dock"><div class="site-a-public-search-row"><label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 5 5"/></svg><input id="query" type="search" placeholder="" aria-label="コーデ名で検索" autocomplete="off" spellcheck="false"></label><label class="site-a-public-filter-check"><input type="checkbox" id="public-mikuko-only">ミクコ</label></div></div><div id="character-navigation"></div><main class="container"><div class="card-grid animated-grid" id="grid"></div><div class="infinite-loader" id="infinite-loader" role="status" aria-live="polite" hidden><span class="infinite-loader-dot" aria-hidden="true"></span>続きを表示中…</div></main><div class="overlay hidden" id="overlay"><img id="full-image" alt="フレカ拡大"><button class="overlay-close" id="close" aria-label="閉じる">×</button></div>`;
 const menuBtn=$('#menu-toggle'),menuPanel=$('#hamburger-panel'),menuScrim=$('#menu-scrim');
 const drawerClose=$('#drawer-close');
-let drawerMotions=[];
 function positionClose(){const r=menuBtn.getBoundingClientRect();Object.assign(drawerClose.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
 function toggleMenu(open){
  if(open)positionClose();
  menuBtn.setAttribute('aria-expanded',String(open));
  menuPanel.classList.toggle('is-open',open);menuScrim.classList.toggle('is-open',open);
  drawerClose.classList.toggle('is-open',open);drawerClose.setAttribute('aria-hidden',String(!open));
- for(const m of drawerMotions)m?.cancel();
- drawerMotions=[];
  if(open){
   drawerClose.focus({preventScroll:true});
-  const links=Array.from(menuPanel.querySelectorAll('a,button')).filter(el=>!el.hidden&&el.style.display!=='none');
-  drawerMotions=links.map((el,i)=>runMotion(el,{transform:'translateX(12px)',opacity:.45},{transform:'translateX(0px)',opacity:1},{duration:320,delay:Math.min(i,4)*28,ease:'back.out(0.8)'}));
+
  }else menuBtn.focus({preventScroll:true});
 }
 window.addEventListener('resize',()=>{if(menuPanel.classList.contains('is-open'))positionClose();});
@@ -133,8 +129,6 @@ const navRoot=$('#character-navigation');
 const nav=buildCharacterNav(c=>{if(character===c)return;character=c;render(true);lightLens();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
 const navInner=navRoot.querySelector('.bottom-nav-inner');
 const bottomNav=navRoot.querySelector('.bottom-nav');
-const desktopNav=navRoot.querySelector('.desktop-tabs');
-const desktopLens=document.createElement('span');desktopLens.className='desktop-glass-lens';desktopLens.setAttribute('aria-hidden','true');desktopNav?.prepend(desktopLens);
 // One tiny, static displacement map, no WebGL, no extra request or continuous animation.
 const glassTransparency=window.matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
 const canRefract=CSS.supports('backdrop-filter','url(#freca-glass-refraction)')&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
@@ -148,17 +142,6 @@ function flashRefraction(){
  clearTimeout(refractionTimer);refractionTimer=setTimeout(()=>bottomNav.classList.remove('glass-refracting'),420);
 }
 bottomNav?.addEventListener('pointerdown',flashRefraction,{passive:true});
-let lastScrollY=Math.max(0,window.scrollY),scrollAnchor=lastScrollY,scrollDirection=0,scrollFrame=0;
-window.addEventListener('scroll',()=>{
- if(scrollFrame)return;
- scrollFrame=requestAnimationFrame(()=>{
-  scrollFrame=0;const y=Math.max(0,window.scrollY),dir=Math.sign(y-lastScrollY);
-  if(dir&&dir!==scrollDirection){scrollAnchor=lastScrollY;scrollDirection=dir;}
-  lastScrollY=y;
-  if(y<48||!motionEnabled()||dir<0&&scrollAnchor-y>12){bottomNav?.classList.remove('is-scroll-compact');}
-  else if(dir>0&&y-scrollAnchor>28){bottomNav?.classList.add('is-scroll-compact');}
- });
-},{passive:true});
 const lens=document.createElement('span');lens.className='apple-nav-lens';lens.setAttribute('aria-hidden','true');navInner?.prepend(lens);
 const shine=document.createElement('span');shine.className='freca-lens-shine';lens.appendChild(shine);
 let shineMotion=null;
@@ -171,7 +154,7 @@ function lightLens(){
 function positionGlassLens(root,highlight){
  if(!root||!root.clientWidth){highlight.classList.remove('ready');return;}
  const active=root.querySelector('.active[data-char]');if(!active){highlight.classList.remove('ready');return;}
- // Local coordinates independent of the scroll-compact transform.
+ // Keep the lens aligned to the visible portion of the selected tab.
  const a=active.getBoundingClientRect(),b=root.getBoundingClientRect();
  const sx=b.width/root.offsetWidth||1,sy=b.height/root.offsetHeight||1;
  const sc=active.closest('.nav-scroller');
@@ -184,12 +167,11 @@ function positionGlassLens(root,highlight){
  highlight.style.setProperty('--lens-h',(a.height/sy)+'px');
  highlight.classList.add('ready');
 }
-function updateLens(){positionGlassLens(navInner,lens);positionGlassLens(desktopNav,desktopLens);}
+function updateLens(){positionGlassLens(navInner,lens);}
 let lensFrame=0;
 function queueLens(){if(lensFrame)return;lensFrame=requestAnimationFrame(()=>{lensFrame=0;updateLens();});}
 navRoot.addEventListener('click',queueLens);
 navRoot.querySelector('.nav-scroller')?.addEventListener('scroll',queueLens,{passive:true});
-desktopNav?.addEventListener('scroll',queueLens,{passive:true});
 window.addEventListener('resize',queueLens,{passive:true});
 updateLens();
 
@@ -201,7 +183,7 @@ const batchSize=()=>wideGrid.matches?24:12;
 function cardMarkup(x,i,offset){
  const saved=offline?.isSaved(x);
  x={...x,image_url:offline?.imageURL(x)||x.image_url};
- return `<article class="freca-card" data-id="${esc(x.id)}" style="--stagger:${Math.min(i,9)*32}ms"><div class="card-picture" data-id="${esc(x.id)}">${(offset+i)<2&&x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.code)}" loading="eager" fetchpriority="high" decoding="async">`:cardImage(x.image_url,x.code)}<span class="offline-saved-check"${saved?'':' hidden'} title="オフライン保存済み" aria-label="オフライン保存済み"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg></span></div><div class="card-detail"><div class="card-chara">${esc(x.chara)}</div><div class="card-code">${esc(x.code)}</div></div></article>`;
+ return `<article class="freca-card" data-id="${esc(x.id)}"><div class="card-picture" data-id="${esc(x.id)}">${(offset+i)<2&&x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.code)}" loading="eager" fetchpriority="high" decoding="async">`:cardImage(x.image_url,x.code)}<span class="offline-saved-check"${saved?'':' hidden'} title="オフライン保存済み" aria-label="オフライン保存済み"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8 3 3 6-6"/></svg></span></div><div class="card-detail"><div class="card-chara">${esc(x.chara)}</div><div class="card-code">${esc(x.code)}</div></div></article>`;
 }
 function maybeLoadNext(){
  if(renderedCount>=filteredCards.length)return;
@@ -227,14 +209,8 @@ function render(animateChange=false){
  grid.innerHTML=filteredCards.length?'':'<div class="placeholder-panel">カードがありません</div>';
  loadTrigger.hidden=!filteredCards.length;
  if(filteredCards.length)appendNextBatch();
- if(animateChange&&motionEnabled()){
-  // Limit stagger to the first visible batch; no work for initial load or appended cards.
-  const first=Array.from(grid.querySelectorAll('.freca-card')).slice(0,12);
-  for(const [i,el] of first.entries()){
-   el.style.setProperty('--glass-delay',Math.min(i,7)*22+'ms');el.classList.add('glass-enter');
-   el.addEventListener('animationend',()=>{el.classList.remove('glass-enter');el.style.removeProperty('--glass-delay');},{once:true});
-  }
- }
+ // One subtle, short crossfade only on explicit filter changes; never stagger cards.
+ if(animateChange&&filteredCards.length)gridMotion=runMotion(grid,{opacity:.82},{opacity:1},{duration:150,ease:'power2.out'});
 }
 // The sentinel automatically requests the next batch near the viewport.
 if('IntersectionObserver' in window){
@@ -255,7 +231,7 @@ grid.addEventListener('click',event=>{
  const card=cards.find(x=>String(x.id)===picture.dataset.id);
  if(!card?.image_url)return;
  $('#full-image').src=offline?.imageURL(card)||card.image_url;
- openZoom(picture,card);
+ openZoom(picture);
 });
 let searchTimer;
 $('#query').addEventListener('input',e=>{
@@ -282,31 +258,13 @@ function zoomOrigin(){
  const dx=(source.left+source.width/2)-(target.left+target.width/2),dy=(source.top+source.height/2)-(target.top+target.height/2);
  return 'translate('+dx.toFixed(2)+'px,'+dy.toFixed(2)+'px) scale('+scale.toFixed(4)+')';
 }
-function imageGlow(img,card){
- const fallback=S.themeMain(colors[card?.chara||character||'すべて'],S.DEFAULT_COLORS[card?.chara||character||'すべて']);
- if(!img?.complete||!img.naturalWidth)return fallback;
- try{
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=12;
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)return fallback;
-  ctx.drawImage(img,0,0,12,12);
-  const {data}=ctx.getImageData(0,0,12,12);let sum=[0,0,0],weight=0;
-  for(let i=0;i<data.length;i+=4){
-   const rgb=Array.from(data.subarray(i,i+3)),hi=Math.max(...rgb),lo=Math.min(...rgb);
-   if(data[i+3]<180||hi<65||hi-lo<24)continue;
-   const w=(hi-lo)/255;weight+=w;for(let j=0;j<3;j++)sum[j]+=rgb[j]*w;
-  }
-  if(weight<1)return fallback;
-  return 'rgb('+sum.map(v=>Math.round(v/weight)).join(',')+')';
- }catch(_){return fallback;}
-}
-function openZoom(picture,card){
+function openZoom(picture){
  ++zoomSequence;zoomMotion?.cancel();zoomMotion=null;
  zoomSource=picture?.querySelector('img')||picture||null;
- zoomOverlay.style.setProperty('--zoom-glow',imageGlow(zoomSource,card));
  zoomOverlay.classList.remove('apple-zoom-closing','hidden');
  if(!motionEnabled())return;
  const from=zoomOrigin();
- zoomMotion=runMotion(zoomImage,{transform:from,opacity:.5},{transform:'translate(0px,0px) scale(1)',opacity:1},{duration:380,ease:'back.out(0.85)',cssEase:'cubic-bezier(.18,.84,.26,1.06)'});
+ zoomMotion=runMotion(zoomImage,{transform:from,opacity:.5},{transform:'translate(0px,0px) scale(1)',opacity:1},{duration:330,ease:'back.out(0.50)',cssEase:'cubic-bezier(.18,.84,.26,1.06)'});
 }
 function closeZoom(){
  if(zoomOverlay.classList.contains('hidden')||zoomOverlay.classList.contains('apple-zoom-closing'))return;
@@ -398,4 +356,5 @@ if(!ok&&!cached){
  loadTrigger.hidden=true;$('#grid').innerHTML='<div class="placeholder-panel">読み込みに失敗しました。通信できる場所で再読み込みしてください。</div>';
 }
 })();
+
 
