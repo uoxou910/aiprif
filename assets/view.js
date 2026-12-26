@@ -126,19 +126,6 @@ const navRoot=$('#character-navigation');
 const nav=buildCharacterNav(c=>{const changed=character!==c;character=c;render();if(changed)lightLens();},{colors});navRoot.innerHTML=nav.html;const navActions=nav.init(navRoot);
 const navInner=navRoot.querySelector('.bottom-nav-inner');
 const bottomNav=navRoot.querySelector('.bottom-nav');
-// One tiny, static displacement map, no WebGL, no extra request or continuous animation.
-const glassTransparency=window.matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more)');
-const canRefract=CSS.supports('backdrop-filter','url(#freca-glass-refraction)')&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-if(canRefract){
- navRoot.insertAdjacentHTML('beforeend','<svg class="glass-filter-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs><filter id="freca-glass-refraction" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".026 .055" numOctaves="1" seed="7" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>');
-}
-let refractionTimer=0;
-function flashRefraction(){
- if(!canRefract||glassTransparency.matches||!motionEnabled()||!bottomNav?.clientWidth)return;
- bottomNav.classList.add('glass-refracting');
- clearTimeout(refractionTimer);refractionTimer=setTimeout(()=>bottomNav.classList.remove('glass-refracting'),420);
-}
-bottomNav?.addEventListener('pointerdown',flashRefraction,{passive:true});
 let lastScrollY=Math.max(0,window.scrollY),scrollAnchor=lastScrollY,scrollDirection=0,scrollFrame=0;
 window.addEventListener('scroll',()=>{
  if(!bottomNav?.clientWidth||scrollFrame)return;
@@ -155,7 +142,6 @@ const shine=document.createElement('span');shine.className='freca-lens-shine';le
 let shineMotion=null;
 function lightLens(){
  if(!navInner?.clientWidth||!motionEnabled())return;
- flashRefraction();
  shineMotion?.cancel();
  shineMotion=runMotion(shine,{transform:'translateX(-100%)',opacity:.85},{transform:'translateX(100%)',opacity:0},{duration:430,ease:'power2.out'});
 }
