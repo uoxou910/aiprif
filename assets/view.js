@@ -277,8 +277,16 @@ function updateOfflineStatus(s=offline?.stats()){
  $('#offline-clear').style.display=s.enabled?'':'none';
  $('#offline-status').textContent=(s.enabled||s.busy?s.count+' / '+s.total+'枚　':'')+(s.info||'')+(!navigator.onLine?'　オフライン':'');
 }
+// Sort only the public list by the original registration date. Unknown dates
+// stay at the end in source order; edits never change registration order.
+function newestRegisteredCards(rows){
+ return rows.map((card,index)=>{
+  const time=Date.parse(card.created_at||'');
+  return {card,index,time:Number.isFinite(time)?time:-Infinity};
+ }).sort((a,b)=>a.time===b.time?a.index-b.index:b.time-a.time).map(entry=>entry.card);
+}
 function applyData(d){
- const next=S.newestCards((Array.isArray(d.cards)?d.cards:[]).filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
+ const next=newestRegisteredCards((Array.isArray(d.cards)?d.cards:[]).filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
  // The cached snapshot contains decoded cards; preserve Mikuko and reject hidden rows.
  const changed=JSON.stringify(cards)!==JSON.stringify(next);
  cards=next;
@@ -297,7 +305,7 @@ async function refreshOnline(){
  try{
   let timer;const d=await Promise.race([api('public'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('通信タイムアウト')),8000);})]).finally(()=>clearTimeout(timer));
   if(!Array.isArray(d.cards))throw Error('公開データを確認できません');
-  const next=S.newestCards(d.cards.filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
+  const next=newestRegisteredCards(d.cards.filter(x=>x&&typeof x.code==='string').map(stripMikuko).filter(x=>!x.hidden));
   freshData={cards:next,colors:{...S.DEFAULT_COLORS,...(d.colors||colors)},lastCardsUpdated:d.lastCardsUpdated||''};
   if(offline?.stats().enabled)await offline.sync(freshData,updateOfflineStatus);
   applyData(d);updateOfflineStatus();
