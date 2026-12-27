@@ -274,8 +274,14 @@ zoomOverlay.addEventListener('pointermove',e=>{
  const maxX=Math.max(0,(s.w*scale-s.vw)/2),maxY=Math.max(0,(s.h*scale-s.vh)/2);
  const clamp=(v,max)=>Math.max(-max,Math.min(max,v));
  pinchScale=scale;
- pinchX=clamp(x-s.cx-(s.x-s.cx-s.tx)*ratio,maxX);
- pinchY=clamp(y-s.cy-(s.y-s.cy-s.ty)*ratio,maxY);
+ // The original display position is fixed, even when the image overflows at 1x.
+ // Only a manually enlarged image can be panned.
+ if(scale===1){
+  pinchX=0;pinchY=0;
+ }else{
+  pinchX=clamp(x-s.cx-(s.x-s.cx-s.tx)*ratio,maxX);
+  pinchY=clamp(y-s.cy-(s.y-s.cy-s.ty)*ratio,maxY);
+ }
  if(b||Math.hypot(x-s.x,y-s.y)>5)pinchSuppressUntil=performance.now()+500;
  if(!pinchFrame)pinchFrame=requestAnimationFrame(pinchPaint);
 });
